@@ -102,7 +102,8 @@ section.panel > .gm,section.panel > #gmRes{grid-column:1/-1}
 .gmbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #gmFb.perfect{color:var(--good)} #gmFb.good{color:var(--accent)} #gmFb.miss{color:var(--warn)}
 @media (orientation: landscape) and (max-height: 560px){#gmCanvas{height:210px}}
-.row label select{max-width:calc(100vw - 160px);text-overflow:ellipsis}
+.row label{flex-wrap:wrap;max-width:100%}
+.row label select{max-width:calc(100vw - 72px);text-overflow:ellipsis}
 .nzrow{display:flex;flex-wrap:wrap;gap:6px}
 .nzrow span{font-family:var(--f-display);font-weight:800;font-size:1.5rem;min-width:2.2ch;text-align:center;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg)}
 .nzrow span.cur{border-color:var(--accent);color:var(--accent)}
@@ -511,6 +512,20 @@ html,body{overflow-x:clip}
       <div class="tabbox"><div id="nzBoard"></div></div>
       <div class="row"><button class="btn" id="nzHear">▶ Anhören</button><button class="btn" id="nzGo">🎸 Nachspielen</button><button class="btn ghost" id="nzGame">🎮 Im Lied-Modus</button></div>
       <p class="note">So liest du die Zahlen: <b>5↓</b> = die 5 eine Oktave tiefer (unter der 1), <b>1↑</b> = die 1 eine Oktave höher. Auf dem Griffbrett steht an jeder Stelle die Zahl statt des Notennamens; die eingekreiste Stelle ist dein nächster Ton.</p>
+    </div>
+    <div class="card">
+      <h2>6. Ohne Notennamen: Dur- oder Moll-Form</h2>
+      <p class="sub">Viele Gitarristen kennen keine Notennamen. Sie hören nur zwei Dinge: Wo ist „Zuhause“ (der Grundton)? Und klingt es nach Dur oder Moll? Dann legen sie die passende Form an diese Stelle und spielen nach Gehör. Die Form ist immer gleich, du schiebst sie nur den Hals hoch oder runter.</p>
+      <div class="row"><label>Form <select id="shQ"><option value="maj">Dur-Form</option><option value="min">Moll-Form</option></select></label><label>Grundton auf <select id="shStr"><option value="0">tiefer E-Saite</option><option value="1">A-Saite</option></select></label><button class="btn ghost" id="shHear">▶ Form anhören</button></div>
+      <div class="tabbox"><div id="shBoard"></div></div>
+      <div class="sub" id="shInfo"></div>
+      <h3 style="margin:8px 0 0">Übung: Grundton finden, dann nach Gehör nachspielen</h3>
+      <div class="row"><label>Schwierigkeit <select id="shLvl"><option value="1">Ich sage dir, ob Dur oder Moll</option><option value="2">Du hörst selbst, ob Dur oder Moll</option></select></label></div>
+      <div class="row"><button class="btn" id="shNew">▶ Neue Melodie</button><button class="btn ghost" id="shAgain">🔁 Nochmal hören</button><button class="btn ghost" id="shHome">🏠 Grundton vorspielen</button><button class="btn ghost" id="shGive">🙈 Zeig mir den Grundton</button></div>
+      <div class="mid center" id="shText">Tipp auf „Neue Melodie“.</div>
+      <div class="sub center" id="shHint"></div>
+      <div class="row" id="shAns" style="justify-content:center"></div>
+      <div class="sub center" id="shStat"></div>
     </div>
     <details class="help"><summary>🎧 So spielst du einen Song nach Gehör – in 5 Schritten</summary><ol>
       <li><b>Grundton finden:</b> Hör auf das Ende einer Strophe oder des Refrains. Der Ton, bei dem das Lied „zur Ruhe kommt“, ist der Grundton. Summ ihn und such ihn auf der tiefen E- oder A-Saite. (Oder lass „Radio & YouTube“ die Tonart erkennen.)</li>
@@ -1599,6 +1614,7 @@ function loop() {
   if (panel === 'hoeren') showNote(p);
   if (panel === 'stimmen') tune(p);
   if (panel === 'ueben') practiceTick();
+  if (panel === 'gehoer' && sh.stage === 'root') shTick();
   if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer'].includes(panel)) followTick(Math.sqrt(rms / 2048));
   if (free.on && panel === 'ueben') freeTick();
   if (speed.on && (panel === 'ueben' || panel === 'licks')) speedTick(level);
@@ -3311,6 +3327,92 @@ $('nzGame').onclick = () => { // hand the numbers to the note highway as an own 
   game.ev = game.song.events.map(e => ({ ...e, res: null })); game.i = 0; game.beat = -4; gameNext(); gameDraw(); };
 nzShow();
 
+// ---------- without note names: a movable major or minor shape, find "home" by ear, play back by ear
+// one box (one finger per fret around the root), from the root up as far as the box allows
+function shapeBox(rootMidi, iv, str) {
+  const r = rootMidi - G.OPEN[str], lo = Math.max(0, r - 1), hi = r + 3, out = [];
+  for (let o = 0; o < 3; o++) for (let k = 0; k < 7; k++) {
+    const m = rootMidi + 12 * o + iv[k]; let pos = null;
+    for (let s2 = str; s2 < 6 && !pos; s2++) { const f = m - G.OPEN[s2]; if (f >= lo && f <= hi && !out.some(p => p.s === s2 && p.f === f)) pos = { s: s2, f, midi: m, deg: k + 1 }; }
+    if (!pos) return out; if (out.length && pos.s < out.at(-1).s) return out; out.push(pos);
+  }
+  return out;
+}
+function shapeSvg(pos, opts = {}) { // a small window of the neck, numbers instead of note names
+  const fr = pos.map(p => p.f), lo = Math.max(0, Math.min(...fr) - 1), n = Math.max(5, Math.max(...fr) - lo + 2), W = 70 + n * 52, H = 170, x = f => 46 + (f - lo) * 52, y = s2 => 20 + (5 - s2) * 26;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none" role="img" aria-label="Form auf dem Griffbrett">`;
+  for (let f = lo; f <= lo + n; f++) svg += `<line x1="${x(f) - 26}" x2="${x(f) - 26}" y1="14" y2="${y(0) + 6}" stroke="var(--line)" stroke-width="${f === 0 ? 5 : 2}"/>`;
+  for (let s2 = 0; s2 < 6; s2++) svg += `<line x1="20" x2="${W - 6}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="1.5"/><text x="4" y="${y(s2) + 4}" font-size="11" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
+  if (opts.frets) for (let f = Math.max(1, lo); f < lo + n; f++) svg += `<text x="${x(f)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">${f}</text>`;
+  else svg += `<text x="${x(pos[0].f)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--accent)">dein Grundton-Bund</text>`;
+  pos.forEach(p => { const root = p.deg === 1, fill = root ? 'var(--accent)' : 'var(--muted)';
+    svg += `<circle cx="${x(p.f)}" cy="${y(p.s)}" r="11" fill="${fill}" opacity="${root ? 1 : 0.75}"/><text x="${x(p.f)}" y="${y(p.s) + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)">${opts.noNums && !root ? '' : p.deg}</text>`; });
+  return svg + '</svg>';
+}
+function shFingers(pos) { // which finger: index on the lowest fret of the box
+  const lo = Math.min(...pos.map(p => p.f).filter(f => f > 0)); return pos.map(p => p.f === 0 ? 'leer' : Math.min(4, Math.max(1, p.f - lo + 1)));
+}
+function shShow() {
+  const q = $('shQ').value, str = +$('shStr').value, root = G.OPEN[str] + 5, pos = shapeBox(root, KEYS[q].iv, str), fg = shFingers(pos);
+  $('shBoard').innerHTML = shapeSvg(pos);
+  const lo = Math.min(...pos.map(p => p.f)); const per = [0, 1, 2, 3, 4, 5].map(s2 => pos.filter(p => p.s === s2)).filter(a => a.length);
+  $('shInfo').innerHTML = `So greifst du die ${q === 'maj' ? 'Dur' : 'Moll'}-Form: Grundton (orange) auf der ${str ? 'A-Saite' : 'tiefen E-Saite'}, gegriffen mit dem ${FINGER[fg[0]] || 'Finger ' + fg[0]}. ` +
+    per.map(a => `${STR_NAMES[a[0].s]}-Saite: Finger ${a.map(p => shFingers(pos)[pos.indexOf(p)]).join(' – ')}`).join(' · ') + `. Die Form deckt ${pos.length} Töne ab, von der 1 bis über die nächste 1.`;
+}
+['shQ', 'shStr'].forEach(id => $(id).onchange = shShow);
+$('shHear').onclick = () => { stopAll(); const q = $('shQ').value, str = +$('shStr').value, pos = shapeBox(G.OPEN[str] + 5, KEYS[q].iv, str), t = audio().currentTime + 0.1; pos.forEach((p, i) => pluck(p.midi, t + i * 0.3, 0.85)); };
+// exercise
+const sh = { stage: '', root: 0, q: 'maj', mel: [], tries: 0, n: 0, ok: 0, cand: null, hold: 0 };
+function shNew() {
+  stopAll(); if (follow.on) { follow.on = false; $('followCard').hidden = true; }
+  const str = Math.random() < 0.5 ? 0 : 1, root = G.OPEN[str] + 2 + Math.floor(Math.random() * 7), q = Math.random() < 0.5 ? 'maj' : 'min', iv = KEYS[q].iv;
+  const len = 4 + Math.min(4, Math.floor(sh.ok / 2)), degs = [1]; let d = 1;
+  for (let k = 1; k < len - 1; k++) { d = Math.max(1, Math.min(8, d + rnd([-2, -1, -1, 1, 1, 2, 3]))); degs.push(d); } degs.push(1); // starts and ends at home
+  const box = shapeBox(root, iv, str);
+  Object.assign(sh, { stage: +$('shLvl').value === 2 ? 'mm' : 'root', root, q, str, box, tries: 0, hold: 0, cand: null, mel: degs.map(x => box.find(p => p.deg === ((x - 1) % 7) + 1 && p.midi >= root + (x > 7 ? 12 : 0)) || box[0]) });
+  $('shBoard').innerHTML = shapeSvg(box, { noNums: true }).replace(/<circle[^>]*><text[^>]*>[^<]*<\/text>/g, ''); // empty neck until you found home
+  shPlay(); shAsk();
+}
+function shAsk() {
+  $('shAns').innerHTML = ''; $('shText').className = 'mid center';
+  if (sh.stage === 'mm') { $('shText').textContent = 'Klingt die Melodie nach Dur oder Moll?'; $('shHint').textContent = 'Dur = hell und fröhlich, Moll = dunkel und traurig.'; $('shAns').innerHTML = ['Dur', 'Moll'].map(x => `<button class="btn ghost" data-sh="${x}">${x}</button>`).join(''); return; }
+  if (sh.stage === 'root') { $('shText').textContent = `${sh.q === 'maj' ? 'Dur' : 'Moll'}! Jetzt finde den Grundton.`; $('shHint').textContent = 'Spiel einzelne Töne auf der tiefen E- oder A-Saite, bis einer nach „Zuhause“ klingt (so endet die Melodie). Ich sage dir „höher“ oder „tiefer“.' + (running ? '' : ' Erst oben „🎤 Mikrofon starten“!'); }
+}
+function shPlay() { // home chord, then the melody
+  stopAll(); const t = audio().currentTime + 0.1, chord = G.voicing(G.chordShape(Core.name(sh.root) + (sh.q === 'maj' ? '' : 'm')) || []);
+  chord.forEach((m, i) => pluck(m, t + i * 0.025, 0.4)); sh.mel.forEach((p, i) => pluck(p.midi, t + 1.2 + i * 0.5, 0.9));
+}
+$('shAns').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (!b || sh.stage !== 'mm') return;
+  const right = (b.dataset.sh === 'Dur') === (sh.q === 'maj'); win(right ? 3 : 0, right ? '👂 Richtig gehört!' : '');
+  $('shStat').textContent = right ? '✓ Richtig, es ist ' + b.dataset.sh + '.' : `✗ Es ist ${sh.q === 'maj' ? 'Dur' : 'Moll'}. Hör nochmal hin.`; sh.stage = 'root'; shAsk(); });
+function shTick() { // listening for the root: any octave counts
+  const m = lastMidiF == null ? null : Math.round(lastMidiF); if (m !== sh.cand) { sh.cand = m; sh.hold = 0; return; } if (m == null || ++sh.hold !== 6) return;
+  const pc = ((m - sh.root) % 12 + 12) % 12; sh.tries++;
+  if (!pc) return shFound(m);
+  const up = pc <= 6; $('shText').textContent = up ? '⬆ Etwas höher!' : '⬇ Etwas tiefer!'; $('shText').className = 'mid center bad-flash';
+  $('shHint').textContent = `${Math.min(pc, 12 - pc) <= 2 ? 'Ganz nah dran! ' : ''}Das ist noch nicht Zuhause. Versuch ${up ? 'einen höheren' : 'einen tieferen'} Ton auf derselben Saite.`;
+}
+function shFound(m) { // put the shape where you found home (prefer E or A string, the fret you most likely used)
+  const pos = G.positions(m, null).filter(p => p.s <= 1 && p.f >= 1).sort((a, b) => a.f - b.f)[0] || { s: sh.str, f: sh.root - G.OPEN[sh.str] };
+  const rootMidi = G.OPEN[pos.s] + pos.f, box = shapeBox(rootMidi, KEYS[sh.q].iv, pos.s), shift = rootMidi - sh.root;
+  sh.stage = 'mel'; sh.n++; win(5 + Math.max(0, 6 - sh.tries), `🏠 Grundton gefunden${sh.tries <= 2 ? ' – super schnell!' : '!'}`);
+  $('shText').textContent = `🏠 Gefunden! ${STR_NAMES[pos.s]}-Saite, Bund ${pos.f}.`; $('shText').className = 'mid center ok-flash';
+  $('shHint').textContent = `Die ${sh.q === 'maj' ? 'Dur' : 'Moll'}-Form liegt jetzt dort. Spiel die Melodie nach Gehör nach (sie beginnt und endet auf der 1).`;
+  $('shBoard').innerHTML = shapeSvg(box, { frets: true });
+  const tab = sh.mel.map(p => { const mm = p.midi + shift, hit = box.find(b => b.midi === mm); return hit ? { s: hit.s, f: hit.f, midi: mm } : G.tabify([{ midi: mm, start: 0, dur: 1 }], true)[0]; });
+  follow.key = 'shape.' + sh.q; follow.restart = shNew; follow.board = () => { const d = box.find(b => b.midi === follow.seq[follow.i].midi);
+    $('followNext').textContent = `Ton ${follow.i + 1} von ${follow.seq.length}: hör hin` + ($('shNum') && $('shNum').checked && d ? ` (das ist die ${d.deg})` : ''); };
+  $('shAns').innerHTML = '<label><input type="checkbox" id="shNum"> Hilfe: Zahl des nächsten Tons zeigen</label>';
+  $('shNum').onchange = () => follow.on && follow.board();
+  sh.mel = tab; followStart(tab, [], $('shAns'), true); shPlayMel();
+}
+function shPlayMel() { stopAll(); const t = audio().currentTime + 0.1; sh.mel.forEach((p, i) => pluck(p.midi, t + i * 0.5, 0.9)); }
+$('shNew').onclick = shNew;
+$('shAgain').onclick = () => sh.stage === 'mel' ? shPlayMel() : sh.stage && shPlay();
+$('shHome').onclick = () => { if (!sh.stage) return; stopAll(); const t = audio().currentTime + 0.1; pluck(sh.root, t, 0.9); pluck(sh.root + 12, t + 0.6, 0.8); };
+$('shGive').onclick = () => { if (sh.stage === 'root' || sh.stage === 'mm') { sh.tries = 99; shFound(sh.root); } };
+shShow();
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
@@ -3330,7 +3432,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
-  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
+  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
   lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
   jam: [['Tonart und Stil wählen, „▶ Band starten“.', 'Oben siehst du, welcher Akkord gerade läuft, darunter die Griffbilder.', 'Spiel Töne der Tonleiter vom Griffbrett. Grüne Punkte klingen zum aktuellen Akkord am besten.', 'Mit Mikrofon sagt dir die App bei jedem Ton, ob er passt.'], ['tonleiter', 'bund', 'saiten', 'mikro']],
