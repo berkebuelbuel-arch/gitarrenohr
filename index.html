@@ -103,7 +103,7 @@ section.panel > .gm,section.panel > #gmRes{grid-column:1/-1}
 #gmFb.perfect{color:var(--good)} #gmFb.good{color:var(--accent)} #gmFb.miss{color:var(--warn)}
 @media (orientation: landscape) and (max-height: 560px){#gmCanvas{height:210px}}
 .row label{flex-wrap:wrap;max-width:100%}
-.row label select{max-width:calc(100vw - 72px);text-overflow:ellipsis}
+.row label select{max-width:100%;min-width:0;text-overflow:ellipsis}
 .nzrow{display:flex;flex-wrap:wrap;gap:6px}
 .nzrow span{font-family:var(--f-display);font-weight:800;font-size:1.5rem;min-width:2.2ch;text-align:center;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg)}
 .nzrow span.cur{border-color:var(--accent);color:var(--accent)}
