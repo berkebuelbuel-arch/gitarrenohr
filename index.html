@@ -102,6 +102,12 @@ section.panel > .gm,section.panel > #gmRes{grid-column:1/-1}
 .gmbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #gmFb.perfect{color:var(--good)} #gmFb.good{color:var(--accent)} #gmFb.miss{color:var(--warn)}
 @media (orientation: landscape) and (max-height: 560px){#gmCanvas{height:210px}}
+.row label select{max-width:calc(100vw - 160px);text-overflow:ellipsis}
+.nzrow{display:flex;flex-wrap:wrap;gap:6px}
+.nzrow span{font-family:var(--f-display);font-weight:800;font-size:1.5rem;min-width:2.2ch;text-align:center;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg)}
+.nzrow span.cur{border-color:var(--accent);color:var(--accent)}
+.nzrow span.done{color:var(--good);border-color:var(--good)}
+.nzrow span.bar{border:0;background:none;color:var(--muted);padding:2px 0;min-width:auto}
 .dg.now{outline:3px solid var(--accent);outline-offset:4px;border-radius:8px}
 .nowbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .nowbar b{display:block;font-family:var(--f-display);font-size:2.2rem;line-height:1.1}
@@ -495,6 +501,16 @@ html,body{overflow-x:clip}
       <div class="sub center" id="ghPick"></div>
       <div class="row" id="ghAns" style="justify-content:center"></div>
       <div class="sub center" id="ghStat"></div>
+    </div>
+    <div class="card">
+      <h2 id="nzT">5. Nach Zahlen spielen</h2>
+      <p class="sub">Statt Notennamen benutzt du die Nummern der Tonleiter: 1 ist der Grundton, 3 der dritte Ton usw. Das Tolle: Dieselben Zahlen klingen in jeder Tonart gleich. Stell oben eine andere Tonart ein und spiel einfach dieselben Zahlen.</p>
+      <div class="row"><label>Was spielen? <select id="nzSel"></select></label></div>
+      <div class="nzrow" id="nzNums"></div>
+      <div class="sub" id="nzInfo"></div>
+      <div class="tabbox"><div id="nzBoard"></div></div>
+      <div class="row"><button class="btn" id="nzHear">▶ Anhören</button><button class="btn" id="nzGo">🎸 Nachspielen</button><button class="btn ghost" id="nzGame">🎮 Im Lied-Modus</button></div>
+      <p class="note">So liest du die Zahlen: <b>5↓</b> = die 5 eine Oktave tiefer (unter der 1), <b>1↑</b> = die 1 eine Oktave höher. Auf dem Griffbrett steht an jeder Stelle die Zahl statt des Notennamens; die eingekreiste Stelle ist dein nächster Ton.</p>
     </div>
     <details class="help"><summary>🎧 So spielst du einen Song nach Gehör – in 5 Schritten</summary><ol>
       <li><b>Grundton finden:</b> Hör auf das Ende einer Strophe oder des Refrains. Der Ton, bei dem das Lied „zur Ruhe kommt“, ist der Grundton. Summ ihn und such ihn auf der tiefen E- oder A-Saite. (Oder lass „Radio & YouTube“ die Tonart erkennen.)</li>
@@ -3244,6 +3260,57 @@ $('ghNew').onclick = ghNew; $('ghAgain').onclick = () => ghPlay(); $('ghKeyAgain
 $('ghMode').onchange = () => { $('ghLvlL').hidden = !['deg', 'prog'].includes($('ghMode').value); gh.q = null; $('ghAns').innerHTML = ''; $('ghQ2').textContent = 'Tipp auf „Neue Aufgabe“.'; };
 $('ghMode').onchange(); ghShow();
 
+// ---------- play by numbers: scale degrees instead of note names, the same digits in every key
+const NZ_PATTERNS = [
+  ['Tonleiter hoch und runter', [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1]],
+  ['Terzen', [1, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 8]],
+  ['Dreiergruppen', [1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5, 6, 5, 6, 7, 6, 7, 8]],
+  ['Dreiklang (Akkordtöne 1-3-5)', [1, 3, 5, 8, 5, 3, 1]],
+  ['Pentatonik (1-2-3-5-6)', [1, 2, 3, 5, 6, 8, 6, 5, 3, 2, 1]],
+  ['Sprünge: 1-5-4-3-2-1', [1, 5, 4, 3, 2, 1, 1, 5, 4, 3, 2, 1]],
+  ['Viererschritte abwärts', [8, 7, 6, 5, 7, 6, 5, 4, 6, 5, 4, 3, 5, 4, 3, 2, 4, 3, 2, 1]],
+  ['R&B-Lauf von oben', [8, 6, 5, 3, 2, 1, 8, 7, 6, 5, 3, 1]]];
+$('nzSel').innerHTML = '<optgroup label="Übungen">' + NZ_PATTERNS.map(([t], i) => `<option value="p${i}">${t}</option>`).join('') + '</optgroup><optgroup label="Melodien (in Dur)">' + MELODIES.map((m, i) => `<option value="m${i}">${m.t}</option>`).join('') + '</optgroup>';
+const MAJ_DEG = { 0: 1, 2: 2, 4: 3, 5: 4, 7: 5, 9: 6, 11: 7 };
+// -> [{ d: degree 1-7, o: octave offset, midi }] in the key chosen above
+function nzSeq() {
+  const { pc, q } = ghKey(), v = $('nzSel').value, iv = v[0] === 'm' ? KEYS.maj.iv : KEYS[q].iv, low = G.scaleNotes(pc, iv, 2, 'up');
+  if (v[0] === 'p') return NZ_PATTERNS[+v.slice(1)][1].map(n => ({ d: (n - 1) % 7 + 1, o: Math.floor((n - 1) / 7), midi: low[n - 1] }));
+  const m = MELODIES[+v.slice(1)], base = 55 + ((pc - 7 + 12) % 12); // melodies are written in C: C4 becomes the key's 1 between G3 and F#4
+  return m.midis.map(x => { const rel = x - 60, o = Math.floor(rel / 12), d = MAJ_DEG[((rel % 12) + 12) % 12]; return { d, o, midi: base + rel }; });
+}
+const nzLabel = n => n.d + (n.o < 0 ? '↓' : n.o > 0 ? '↑' : '');
+function nzBoard(target) { // like the fretboard, but every scale tone shows its number
+  const { pc, q } = ghKey(), iv = $('nzSel').value[0] === 'm' ? KEYS.maj.iv : KEYS[q].iv, W = 600, H = 150, x = f => 24 + f * 44, y = s => 16 + (5 - s) * 24;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none" role="img" aria-label="Griffbrett mit Stufen-Nummern">`;
+  for (let f = 1; f <= 12; f++) svg += `<line x1="${x(f) - 22}" x2="${x(f) - 22}" y1="12" y2="${y(0) + 4}" stroke="var(--line)" stroke-width="${f === 1 ? 4 : 2}"/>`;
+  [3, 5, 7, 9, 12].forEach(f => svg += `<text x="${x(f)}" y="${H - 2}" text-anchor="middle" font-size="11" fill="var(--muted)">${f}</text>`);
+  for (let s2 = 0; s2 < 6; s2++) { svg += `<line x1="${x(0)}" x2="${W - 8}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="1.5"/><text x="6" y="${y(s2) + 4}" font-size="11" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
+    for (let f = 0; f <= 12; f++) { const rel = ((G.OPEN[s2] + f - pc) % 12 + 12) % 12, k = iv.indexOf(rel); if (k < 0) continue; const isT = target && target.s === s2 && target.f === f;
+      svg += `<circle cx="${x(f)}" cy="${y(s2)}" r="10" fill="${k === 0 ? 'var(--accent)' : 'var(--muted)'}" opacity="${k === 0 || isT ? 1 : 0.6}"/>` + (isT ? `<circle cx="${x(f)}" cy="${y(s2)}" r="14" fill="none" stroke="var(--good)" stroke-width="3"/>` : '') +
+        `<text x="${x(f)}" y="${y(s2) + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)">${k + 1}</text>`; } }
+  $('nzBoard').innerHTML = svg + '</svg>';
+}
+function nzShow(cur = -1) {
+  const seq = nzSeq(), v = $('nzSel').value, { pc, q } = ghKey(), m = v[0] === 'm' && MELODIES[+v.slice(1)];
+  let pos = 0; $('nzNums').innerHTML = seq.map((n, i) => { const bar = m && pos > 0 && pos % 8 === 0 ? '<span class="bar">|</span>' : ''; if (m) pos += m.lens[i]; return bar + `<span class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${nzLabel(n)}</span>`; }).join('');
+  $('nzT').textContent = `5. Nach Zahlen spielen in ${Core.name(pc)}-${v[0] === 'm' || q === 'maj' ? 'Dur' : 'Moll'}`;
+  $('nzInfo').textContent = (m && q === 'min' ? 'Melodien stehen in Dur, deshalb hier in Dur. ' : '') + 'Die Zahlen heißen hier: ' + (v[0] === 'm' ? KEYS.maj.iv : KEYS[q].iv).map((x, i) => `${i + 1} = ${Core.name(pc + x)}`).join(' · ');
+  if (cur < 0) nzBoard();
+}
+function nzTab() { const seq = nzSeq(); return G.tabify(seq.map((n, i) => ({ midi: n.midi, start: i, dur: 1 })), true); }
+$('nzSel').onchange = () => nzShow(); ['ghRoot', 'ghQ'].forEach(id => $(id).addEventListener('change', () => nzShow()));
+$('nzHear').onclick = () => { stopAll(); const seq = nzSeq(), v = $('nzSel').value, m = v[0] === 'm' && MELODIES[+v.slice(1)], e = m ? 30 / m.bpm : 0.4, t0 = audio().currentTime + 0.1; let p = 0;
+  seq.forEach((n, i) => { pluck(n.midi, t0 + p * e, 0.9); const at = p; setTimeout(() => nzShow(i), Math.max(0, (t0 + at * e - ctx.currentTime) * 1000)); p += m ? m.lens[i] : 1; }); setTimeout(() => nzShow(), (p * e + 0.5) * 1000); };
+$('nzGo').onclick = () => { const tab = nzTab(); follow.key = 'nz.' + $('nzSel').value + '.' + $('ghRoot').value + $('ghQ').value; follow.restart = $('nzGo').onclick;
+  const seq = nzSeq(); follow.board = p => { nzShow(follow.i); nzBoard(p); $('followNext').textContent = `Spiel die ${nzLabel(seq[follow.i])} (eingekreist)`; }; followStart(tab, [], $('nzGo').parentElement, true); };
+$('nzGame').onclick = () => { // hand the numbers to the note highway as an own piece
+  const tab = nzTab(), v = $('nzSel').value, m = v[0] === 'm' && MELODIES[+v.slice(1)];
+  gameOpen('scale', 's0', $('ghRoot').value);
+  let p = 0; game.song = { bpm: m ? m.bpm : 70, meter: 4, title: 'Nach Zahlen', events: tab.map((n, i) => { const l = m ? m.lens[i] / 2 : 1, e = { kind: 'note', t: p, dur: l, s: n.s, f: n.f, midi: n.midi, tech: '' }; p += l; return e; }) };
+  game.ev = game.song.events.map(e => ({ ...e, res: null })); game.i = 0; game.beat = -4; gameNext(); gameDraw(); };
+nzShow();
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
@@ -3263,7 +3330,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
-  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
+  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
   lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
   jam: [['Tonart und Stil wählen, „▶ Band starten“.', 'Oben siehst du, welcher Akkord gerade läuft, darunter die Griffbilder.', 'Spiel Töne der Tonleiter vom Griffbrett. Grüne Punkte klingen zum aktuellen Akkord am besten.', 'Mit Mikrofon sagt dir die App bei jedem Ton, ob er passt.'], ['tonleiter', 'bund', 'saiten', 'mikro']],
