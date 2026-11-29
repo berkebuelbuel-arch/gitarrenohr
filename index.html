@@ -473,6 +473,27 @@ html,body{overflow-x:clip}
     <p class="note">↓ = Abschlag, ↑ = Aufschlag, ✕ = gedämpfter Schlag (Chuck), B = nur die Basssaite. Blasse Pfeile: die Hand bewegt sich weiter, trifft die Saiten aber nicht. Beim Nachspielen prüft die App, ob jeder Schlag im Takt kommt und ob du bei Luftschlägen in der Luft bleibst. Ob du ab- oder aufwärts schlägst, kann ein Mikrofon nicht sicher hören: Darauf achtest du selbst mit der Hand-Animation.</p>
   </section>
 
+  <!-- Four-fret method: one finger per fret, the hand stays, melodies by ear inside the window -->
+  <section class="panel" id="p-vier" hidden>
+    <div class="card">
+      <h2>🖐 Alles in 4 Bünden spielen</h2>
+      <p>Deine Hand bleibt an <b>einer Stelle</b>. Jeder Finger „wohnt“ in einem Bund: <b>Zeigefinger = 1. Bund des Fensters, Mittelfinger = 2., Ringfinger = 3., kleiner Finger = 4.</b> Statt den Hals hoch zu rutschen, gehst du einfach <b>eine Saite weiter</b>. So liegen alle Töne einer Tonleiter in diesem kleinen Fenster.</p>
+      <div class="row"><label>Fenster <select id="vwWin"></select></label></div>
+      <div class="mid" id="vwTitle">–</div>
+      <div class="tabbox"><div id="vwBoard"></div></div>
+      <div class="sub" id="vwInfo"></div>
+    </div>
+    <div class="card">
+      <h2>Dein Weg in diesem Fenster</h2>
+      <div class="swrow"><span><b id="vwC1">☐</b> <b>Schritt 1: Alle Töne im Fenster</b><br><span class="sub">Von unten nach oben, dann zurück. Die App hört zu und zeigt dir jeden Ton.</span></span><span><button class="btn ghost small" id="vwScaleHear">▶</button> <button class="btn small" id="vwScale">🎸 Spielen</button></span></div>
+      <div class="row"><label>Melodie <select id="vwMel"></select></label></div>
+      <div class="swrow"><span><b id="vwC2">☐</b> <b>Schritt 2: Melodie mit Hilfe</b><br><span class="sub">Der nächste Ton ist im Fenster eingekreist.</span></span><span><button class="btn ghost small" id="vwMelHear">▶</button> <button class="btn small" id="vwTab">🎸 Spielen</button></span></div>
+      <div class="swrow"><span><b id="vwC3">☐</b> <b>Schritt 3: Melodie nach Gehör</b><br><span class="sub">Die App spielt vor, dann findest du jeden Ton selbst im Fenster. Nichts ist eingekreist.</span></span><span><button class="btn small" id="vwEar">👂 Los</button></span></div>
+      <div class="row" id="vwHost"></div>
+      <p class="note">Tipp zum Finden nach Gehör: Ist der Ton zu tief, nimm den nächsten Finger oder die nächste dünnere Saite. Zu hoch: einen Finger zurück oder die dickere Saite. Du verlässt das Fenster nie.</p>
+    </div>
+  </section>
+
   <!-- By ear: major/minor scales, the chords in a key, ear training -->
   <section class="panel" id="p-gehoer" hidden>
     <div class="card" id="lsCard">
@@ -1446,7 +1467,7 @@ const noteLabel = midi => Core.name(midi) + (Math.floor(midi / 12) - 1);
 let panel = 'idee';
 
 // ---------- tabs
-const GROUPS = { sw: [['sw', 'Song schreiben'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band']], ueb: [['play', '🎮 Lied-Modus'], ['gehoer', '👂 Nach Gehör'], ['strum', 'Strumming'], ['licks', 'Licks'], ['ueben', 'Akkorde & Tonleitern'], ['lieder', 'Lieder']],
+const GROUPS = { sw: [['sw', 'Song schreiben'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band']], ueb: [['play', '🎮 Lied-Modus'], ['gehoer', '👂 Nach Gehör'], ['vier', '🖐 4-Bünde-Methode'], ['strum', 'Strumming'], ['licks', 'Licks'], ['ueben', 'Akkorde & Tonleitern'], ['lieder', 'Lieder']],
   erk: [['idee', 'Idee → Tabs'], ['hoeren', 'Hören'], ['stimmen', 'Stimmen'], ['song', 'Song zerlegen'], ['radio', 'Radio & YouTube']], mem: [['gespeichert', 'Gespeichert']] };
 const groupOf = p => Object.keys(GROUPS).find(g => GROUPS[g].some(([id]) => id === p));
 document.querySelectorAll('.nv').forEach(b => b.onclick = () => showPanel(store.get('last.' + b.dataset.g, GROUPS[b.dataset.g][0][0])));
@@ -1461,6 +1482,7 @@ function showPanel(p) {
   $('subTabs').innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(([id, t]) => `<button class="tab" role="tab" aria-selected="${id === p}" data-p="${id}">${t}</button>`).join('') : '';
   Object.values(GROUPS).flat().forEach(([x]) => $('p-' + x).hidden = x !== p);
   if (p === 'gespeichert') renderIdeas();
+  if (p === 'vier' && typeof vwDone === 'function') vwDone();
 }
 
 // ---------- audio output: plucked-string synth, strums, clicks
@@ -1624,7 +1646,7 @@ function loop() {
   if (panel === 'stimmen') tune(p);
   if (panel === 'ueben') practiceTick();
   if (panel === 'gehoer' && sh.stage === 'root') shTick();
-  if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer'].includes(panel)) followTick(Math.sqrt(rms / 2048));
+  if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer', 'vier'].includes(panel)) followTick(Math.sqrt(rms / 2048));
   if (free.on && panel === 'ueben') freeTick();
   if (speed.on && (panel === 'ueben' || panel === 'licks')) speedTick(level);
   if (st.on && st.mode === 'test' && panel === 'strum') strumTick(hf);
@@ -1698,7 +1720,7 @@ $('recBtn').onclick = () => {
 const follow = { on: false, seq: [], i: 0, stable: 0, wrong: 0, needRelease: false, minRms: 1, silent: 0 };
 const STR_NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];
 function followStart(seq, tech = [], host = $('ideaCard'), hide = false) {
-  follow.seq = seq; follow.tech = tech; follow.hide = hide; if (!seq.length) return;
+  follow.seq = seq; follow.tech = tech; follow.hide = hide; follow.onDone = follow.pendingDone || null; follow.pendingDone = null; if (!seq.length) return;
   $('followCard').classList.toggle('hideTab', hide); // by ear: a note is revealed once you found it
   host.after($('followCard')); // the card follows you into the panel that started it
   Object.assign(follow, { on: true, i: 0, stable: 0, wrong: 0, needRelease: false, errors: 0, lastWrong: null, t0: performance.now() }); free.on && freeStop();
@@ -1718,7 +1740,7 @@ function followShow() {
     win(10 + Math.round(10 * n / (n + follow.errors)) + (rec ? 10 : 0), rec ? '🏆 Neue Bestleistung!' : `🎉 Geschafft! ${acc} % richtig`, true);
     $('followNext').textContent = `🎉 Geschafft! ${follow.errors} Fehler · ${acc} % richtig · ${secs} s`; $('followNext').classList.add('ok-flash');
     $('followHeard').textContent = rec ? '🏆 Neue Bestleistung!' : `Bestleistung: ${best.e} Fehler in ${best.s} s`;
-    markPracticed(); return;
+    markPracticed(); if (follow.onDone) { follow.onDone(); follow.onDone = null; } return;
   }
   const p = follow.seq[i]; $('followNext').classList.remove('ok-flash');
   const tk = follow.tech[i] && follow.tech[i].t;
@@ -3474,6 +3496,65 @@ $('lsPlay').onclick = () => { stopAll(); lsSteps()[lsI].play(audio().currentTime
 $('ghRoot').addEventListener('change', lsShow);
 lsShow();
 
+// ---------- four-fret method: windows on the neck, scale and melodies that never leave them
+const VW = [
+  { t: 'C-Dur · Bund 0–3 (ganz unten, mit leeren Saiten)', pc: 0, lo: 0, hi: 3 },
+  { t: 'G-Dur · Bund 2–5', pc: 7, lo: 2, hi: 5 },
+  { t: 'D-Dur · Bund 2–5', pc: 2, lo: 2, hi: 5 },
+  { t: 'C-Dur / A-Moll · Bund 5–8', pc: 0, lo: 5, hi: 8 },
+  { t: 'C-Dur · Bund 7–10 (gleiche Töne, weiter oben)', pc: 0, lo: 7, hi: 10 },
+  { t: 'F-Dur · Bund 5–8', pc: 5, lo: 5, hi: 8 },
+  { t: 'A-Dur · Bund 4–7', pc: 9, lo: 4, hi: 7 }];
+$('vwWin').innerHTML = VW.map((w, i) => `<option value="${i}">${w.t}</option>`).join('');
+$('vwMel').innerHTML = MELODIES.map((m, i) => `<option value="${i}">${m.t}</option>`).join('');
+const vwW = () => VW[+$('vwWin').value];
+const vwIn = (w, f) => (f >= w.lo && f <= w.hi) || (w.lo === 0 && f === 0);
+function vwPos(w, midi) { // where a note sits inside the window (null if it does not)
+  const c = []; for (let s2 = 0; s2 < 6; s2++) { const f = midi - G.OPEN[s2]; if (f >= 0 && vwIn(w, f)) c.push({ s: s2, f, midi }); }
+  return c.sort((a, b) => b.s - a.s)[0] || null; // on the thinner string: the hand stays put
+}
+function vwScaleTab(w) { const out = []; for (let m = G.OPEN[0] + w.lo; m <= G.OPEN[5] + w.hi; m++) if (KEYS.maj.iv.includes(((m - w.pc) % 12 + 12) % 12)) { const p = vwPos(w, m); if (p && !out.some(q => q.midi === m)) out.push(p); } return out; }
+function vwMelTab(w, mi) { // the melody (written in C) moved into the window's key, in the octave that fits
+  const m = MELODIES[mi], k = ((w.pc % 12) + 12) % 12;
+  for (const sh of [k, k - 12, k + 12, k - 24, k + 24]) { const tab = m.midis.map(x => vwPos(w, x + sh)); if (tab.every(Boolean)) return tab; }
+  return null;
+}
+function vwBoard(target) {
+  const w = vwW(), lo = w.lo === 0 ? 0 : w.lo - 1, hi = w.hi + 1, sp = 56, W = 60 + (hi - lo + 1) * sp, H = 184, x = f => 40 + (f - lo) * sp + sp / 2, y = s2 => 22 + (5 - s2) * 26;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto" role="img" aria-label="Das 4-Bund-Fenster">`;
+  svg += `<rect x="${x(w.lo) - sp / 2 + (w.lo === 0 ? sp : 0)}" y="8" width="${(w.hi - w.lo + (w.lo === 0 ? 0 : 1)) * sp}" height="${y(0) - 2}" rx="8" fill="var(--accent)" opacity=".1"/>`;
+  for (let f = Math.max(1, lo); f <= hi; f++) svg += `<line x1="${x(f) - sp / 2}" x2="${x(f) - sp / 2}" y1="12" y2="${y(0) + 6}" stroke="var(--line)" stroke-width="${f === 1 ? 5 : 2}"/><text x="${x(f)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="var(--muted)">${f}</text>`;
+  for (let f = w.lo === 0 ? 1 : w.lo; f <= w.hi; f++) svg += `<text x="${x(f)}" y="${H - 6}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">Finger ${f - (w.lo === 0 ? 1 : w.lo) + 1}</text>`;
+  for (let s2 = 0; s2 < 6; s2++) svg += `<line x1="30" x2="${W - 6}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="${1 + (5 - s2) * 0.3}"/><text x="4" y="${y(s2) + 4}" font-size="12" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
+  for (let s2 = 0; s2 < 6; s2++) for (let f = Math.max(0, w.lo); f <= w.hi; f++) { if (!vwIn(w, f)) continue; const m = G.OPEN[s2] + f, rel = ((m - w.pc) % 12 + 12) % 12, k = KEYS.maj.iv.indexOf(rel); if (k < 0) continue;
+    const isT = target && target.s === s2 && target.f === f, cx = f === 0 ? 46 : x(f);
+    svg += `<circle cx="${cx}" cy="${y(s2)}" r="12" fill="${k === 0 ? 'var(--accent)' : 'var(--muted)'}" opacity="${isT || k === 0 ? 1 : 0.7}"/><text x="${cx}" y="${y(s2) + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)">${f === 0 ? 'o' : f - (w.lo === 0 ? 1 : w.lo) + 1}</text>` + (isT ? `<circle cx="${cx}" cy="${y(s2)}" r="16" fill="none" stroke="var(--good)" stroke-width="3"/>` : ''); }
+  $('vwBoard').innerHTML = svg + '</svg>';
+}
+function vwDone() { const d = store.get('vw.done', {}), i = $('vwWin').value; [1, 2, 3].forEach(n => $('vwC' + n).textContent = d[i + '.' + n] ? '✅' : '☐'); }
+function vwShow() {
+  const w = vwW(), sc = vwScaleTab(w); $('vwTitle').textContent = w.t; vwBoard(); vwDone();
+  $('vwInfo').innerHTML = `Zeigefinger auf <b>Bund ${w.lo === 0 ? 1 : w.lo}</b>, die anderen Finger liegen je einen Bund weiter. ${w.lo === 0 ? 'Leere Saiten spielst du ohne Finger. ' : ''}Die Zahl im Punkt sagt dir, <b>welcher Finger</b> drückt (o = leere Saite). Orange = Grundton ${Core.name(w.pc)}. Im Fenster liegen <b>${sc.length} Töne</b>, von ${noteLabel(sc[0].midi)} bis ${noteLabel(sc.at(-1).midi)}.`;
+  const ok = MELODIES.map((_, i) => !!vwMelTab(w, i)); [...$('vwMel').options].forEach((o, i) => { o.disabled = !ok[i]; o.textContent = MELODIES[i].t + (ok[i] ? '' : ' (passt nicht ins Fenster)'); });
+  if (!ok[+$('vwMel').value]) $('vwMel').value = ok.indexOf(true);
+}
+$('vwWin').onchange = vwShow;
+function vwPlay(tab, lens, bpm = 90) { stopAll(); const e = 30 / bpm, t0 = audio().currentTime + 0.1; let p = 0; tab.forEach((n, i) => { pluck(n.midi, t0 + p * e, 0.9); p += lens ? lens[i] : 2; }); return (p * e + 0.3) * 1000; }
+function vwFollow(tab, step, ear) {
+  const i = $('vwWin').value; follow.key = `vw.${i}.${step}.${$('vwMel').value}`; follow.restart = () => vwFollow(tab, step, ear);
+  follow.board = p => { vwBoard(ear ? null : p); if (ear) $('followNext').textContent = `Ton ${follow.i + 1} von ${follow.seq.length}: hör hin und such ihn im Fenster`;
+ };
+  follow.pendingDone = () => { const d = store.get('vw.done', {}); d[i + '.' + step] = true; store.set('vw.done', d); vwDone(); };
+  followStart(tab, [], $('vwHost'), ear);
+}
+$('vwScaleHear').onclick = () => { const sc = vwScaleTab(vwW()); vwPlay(sc.concat(sc.slice(0, -1).reverse())); };
+$('vwScale').onclick = () => { const sc = vwScaleTab(vwW()); vwFollow(sc.concat(sc.slice(0, -1).reverse()), 1, false); };
+$('vwMelHear').onclick = () => { const t = vwMelTab(vwW(), +$('vwMel').value), m = MELODIES[+$('vwMel').value]; if (t) vwPlay(t, m.lens, m.bpm); };
+$('vwTab').onclick = () => { const t = vwMelTab(vwW(), +$('vwMel').value); if (t) vwFollow(t, 2, false); };
+$('vwEar').onclick = () => { const t = vwMelTab(vwW(), +$('vwMel').value), m = MELODIES[+$('vwMel').value]; if (!t) return; const ms = vwPlay(t, m.lens, m.bpm); $('vwHost').innerHTML = ''; vwFollow(t, 3, true);
+  $('followNext').textContent = '👂 Hör zu … gleich bist du dran'; setTimeout(() => follow.on && follow.board && follow.board(follow.seq[follow.i]), ms); };
+vwShow();
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
@@ -3493,6 +3574,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
+  vier: [['Fenster wählen. Fang mit „C-Dur · Bund 0–3“ an.', 'Leg die Hand so hin: Zeigefinger auf den ersten Bund des Fensters, jeder weitere Finger einen Bund weiter. Die Hand bleibt dort!', 'Schritt 1: alle Töne im Fenster hoch und runter (die App hört zu). Schritt 2: eine Melodie mit Hilfe. Schritt 3: dieselbe Melodie nach Gehör.', 'Wenn alle 3 Haken grün sind: nächstes Fenster. So lernst du den ganzen Hals.'], ['finger', 'bund', 'saiten', 'mikro']],
   gehoer: [['Neu hier? Fang ganz oben bei „0. Erst verstehen“ an: 7 kurze Schritte mit Bild und Ton, auf einer einzigen Saite.', 'Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
   lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
