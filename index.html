@@ -104,6 +104,8 @@ section.panel > .gm,section.panel > #gmRes{grid-column:1/-1}
 @media (orientation: landscape) and (max-height: 560px){#gmCanvas{height:210px}}
 .row label{flex-wrap:wrap;max-width:100%}
 .row label select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.lsbox{background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0}
+#lsText p{margin:6px 0}
 .nzrow{display:flex;flex-wrap:wrap;gap:6px}
 .nzrow span{font-family:var(--f-display);font-weight:800;font-size:1.5rem;min-width:2.2ch;text-align:center;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg)}
 .nzrow span.cur{border-color:var(--accent);color:var(--accent)}
@@ -473,6 +475,13 @@ html,body{overflow-x:clip}
 
   <!-- By ear: major/minor scales, the chords in a key, ear training -->
   <section class="panel" id="p-gehoer" hidden>
+    <div class="card" id="lsCard">
+      <div class="prow"><h2>0. Erst verstehen: Was ist eine Tonleiter?</h2><span class="pill" id="lsStep">1 / 7</span></div>
+      <div class="mid" id="lsTitle">–</div>
+      <div id="lsText"></div>
+      <div class="tabbox"><div id="lsPic"></div></div>
+      <div class="row"><button class="btn ghost" id="lsBack">◀ Zurück</button><button class="btn" id="lsPlay">▶ Anhören</button><button class="btn" id="lsNext">Weiter ▶</button></div>
+    </div>
     <div class="card">
       <h2>1. Tonart wählen</h2>
       <div class="row"><label>Grundton <select id="ghRoot"></select></label><label>Art <select id="ghQ"><option value="maj">Dur (fröhlich, hell)</option><option value="min">Moll (traurig, dunkel)</option></select></label></div>
@@ -3206,7 +3215,7 @@ function ghShow() {
   const { pc, q } = ghKey(), k = KEYS[q], name = Core.name(pc) + (q === 'maj' ? '-Dur' : '-Moll'), pcs = k.iv.map(i => (pc + i) % 12), ch = keyChords(pc, q);
   $('ghScT').textContent = '2. Die Tonleiter ' + name; $('ghChT').textContent = '3. Die Akkorde in ' + name;
   $('ghNotes').innerHTML = pcs.map((x, i) => `<span class="chip${i ? '' : ' on'}"><b>${i + 1}</b> ${Core.name(x)}</span>`).join('');
-  $('ghSteps').textContent = 'Schritte: ' + k.steps + ' (Ganz = 2 Bünde, Halb = 1 Bund)';
+  $('ghSteps').textContent = 'Schritte: ' + k.steps.replace(/Ganz/g, '+2').replace(/Halb/g, '+1').replace(/ – /g, ' ') + ' Bünde (' + k.steps + ')';
   $('ghBoard').innerHTML = fretboard(pcs, pc, null);
   $('ghChords').innerHTML = ch.map((c, i) => `<tr><td><b>${c.rom}</b></td><td><span class="tapchord" data-ch="${c.name}"><b>${c.name}</b></span></td><td>${c.feel}</td><td><button class="btn ghost small" data-play="${c.name}">▶</button></td></tr>`).join('');
   $('ghDg').innerHTML = ch.map(c => diagram(c.name)).join('');
@@ -3413,6 +3422,58 @@ $('shHome').onclick = () => { if (!sh.stage) return; stopAll(); const t = audio(
 $('shGive').onclick = () => { if (sh.stage === 'root' || sh.stage === 'mm') { sh.tries = 99; shFound(sh.root); } };
 shShow();
 
+// ---------- step-by-step lesson: what a scale is, shown on ONE string so every step is a visible distance
+const LS_NAMES = n => Core.name(n) + (Core.name(n) === 'H' ? ' (englisch B)' : Core.name(n) === 'B' ? ' (englisch B♭)' : '');
+function lsString(pc) { const fe = ((pc - 4) % 12 + 12) % 12, fa = ((pc - 9) % 12 + 12) % 12; return fa < fe ? { s: 1, f: fa } : { s: 0, f: fe }; } // root low on E or A string
+function lsSvg(s0, dots, opts = {}) { // one string held upright like a guitar neck: fret 0 at the top, higher frets further down
+  const fs = dots.map(d => d.f), lo = Math.max(0, Math.min(...fs) - 1), N = Math.max(...fs) + 1, sp = 30, W = 250, H = 34 + (N - lo + 1) * sp, X = 110, y = f => 26 + (f - lo) * sp + sp / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto" role="img" aria-label="Eine Saite mit Bünden, von oben nach unten">`;
+  svg += `<text x="${X}" y="12" text-anchor="middle" font-size="11" fill="var(--muted)">${STR_NAMES[s0]}-Saite</text><text x="44" y="12" text-anchor="end" font-size="10" fill="var(--muted)">Bund</text>`;
+  for (let f = Math.max(1, lo); f <= N; f++) svg += `<line x1="${X - 34}" x2="${X + 34}" y1="${y(f) - sp / 2}" y2="${y(f) - sp / 2}" stroke="var(--line)" stroke-width="${f === 1 ? 4 : 2}"/>`;
+  for (let f = lo; f <= N; f++) svg += `<text x="44" y="${y(f) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${f}</text>`;
+  svg += `<line x1="${X}" x2="${X}" y1="18" y2="${H - 4}" stroke="var(--string)" stroke-width="3"/>`;
+  dots.forEach((d, i) => { const dx = d.col === 'var(--warn)' && opts.split ? 30 : 0;
+    svg += `<circle cx="${X + dx}" cy="${y(d.f)}" r="12" fill="${d.col || 'var(--accent)'}"/><text x="${X + dx}" y="${y(d.f) + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)">${d.lab}</text>`;
+    if (d.top) svg += `<text x="${X + dx + 20}" y="${y(d.f) + 4}" font-size="12" font-weight="700" fill="var(--fg)">${d.top}</text>`;
+    const nx = dots[i + 1]; if (opts.steps && nx) svg += `<text x="${X - 26}" y="${(y(d.f) + y(nx.f)) / 2 + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="${nx.f - d.f === 1 ? 'var(--warn)' : 'var(--good)'}">+${nx.f - d.f}</text>`; });
+  return svg + '</svg>';
+}
+let lsI = 0;
+function lsSteps() {
+  const { pc } = ghKey(), st = lsString(pc), open = G.OPEN[st.s], r = st.f, rootN = Core.name(pc);
+  const maj = KEYS.maj.iv.concat(12), min = KEYS.min.iv.concat(12);
+  const scaleDots = (iv, col) => iv.map((i, k) => ({ f: r + i, lab: k === 7 ? 1 : k + 1, top: Core.name(pc + i), col: k % 7 === 0 ? 'var(--accent)' : col }));
+  return [
+    { t: '1. Ein Bund = ein Halbton', pic: lsSvg(st.s, Array.from({ length: 13 }, (_, f) => ({ f, lab: Core.name(open + f), col: f === 0 || f === 12 ? 'var(--accent)' : 'var(--muted)' }))),
+      txt: `<p>Jeder Bund macht den Ton <b>ein kleines Stück höher</b>. Dieses kleinste Stück heißt <b>Halbton</b>.</p><p>Es gibt nur <b>12 verschiedene Töne</b>. Nach 12 Bünden kommt wieder derselbe Ton, nur höher (das heißt <b>Oktave</b>). Schau: Bund 0 und Bund 12 sind beide ${Core.name(open)}.</p><p class="lsbox">💡 Namen: Auf Deutsch heißt der Ton nach A nicht „B“, sondern <b>H</b>. „B“ ist auf Deutsch der Ton zwischen A und H (englisch B♭). Die Töne mit # liegen dazwischen, z. B. C# zwischen C und D.</p>`,
+      play: t => { for (let f = 0; f <= 12; f++) pluck(open + f, t + f * 0.25, 0.8); } },
+    { t: '2. Ganzton und Halbton', pic: lsSvg(st.s, [{ f: r, lab: rootN, col: 'var(--accent)' }, { f: r + 1, lab: '+1', col: 'var(--warn)' }, { f: r + 2, lab: '+2', col: 'var(--good)' }]),
+      txt: `<p><b>Halbton</b> = 1 Bund weiter (<b>+1</b>). <b>Ganzton</b> = 2 Bünde weiter (<b>+2</b>).</p><p>Das ist schon alles, was du brauchst. Eine Tonleiter ist nur eine <b>Abfolge aus Ganz- und Halbtönen</b>.</p>`,
+      play: t => { pluck(open + r, t, 0.9); pluck(open + r + 1, t + 0.5, 0.9); pluck(open + r, t + 1.2, 0.9); pluck(open + r + 2, t + 1.7, 0.9); } },
+    { t: '3. Die Dur-Tonleiter', pic: lsSvg(st.s, scaleDots(maj, 'var(--good)'), { steps: true, tall: true }),
+      txt: `<p>Fang auf dem <b>Grundton ${rootN}</b> an (orange, Bund ${r}). Dann gehst du diese Schritte:</p><p class="lsbox"><b>+2 +2 +1 +2 +2 +2 +1</b> Bünde<br><span class="sub">(Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb)</span></p><p>Links neben der Saite siehst du jeden Schritt: <b>+2</b> = 2 Bünde weiter, <b>+1</b> = 1 Bund weiter. Nach 7 Schritten bist du wieder bei ${rootN}, eine Oktave höher. Die <b>Zahlen 1–7</b> sind einfach die Plätze in der Tonleiter. Dur klingt <b>hell und fröhlich</b>.</p>`,
+      play: t => maj.forEach((i, k) => pluck(open + r + i, t + k * 0.38, 0.9)) },
+    { t: '4. Die Moll-Tonleiter', pic: lsSvg(st.s, scaleDots(min, 'var(--muted)'), { steps: true, tall: true }),
+      txt: `<p>Gleicher Grundton ${rootN}, aber <b>andere Schritte</b>:</p><p class="lsbox"><b>+2 +1 +2 +2 +1 +2 +2</b> Bünde<br><span class="sub">(Ganz – Halb – Ganz – Ganz – Halb – Ganz – Ganz)</span></p><p>Moll klingt <b>dunkler und trauriger</b>. Hör dir beide hintereinander an (Schritt 3 und 4).</p>`,
+      play: t => min.forEach((i, k) => pluck(open + r + i, t + k * 0.38, 0.9)) },
+    { t: '5. Der Unterschied: die 3', pic: lsSvg(st.s, maj.map((i, k) => ({ f: r + i, lab: k === 7 ? 1 : k + 1, col: [2, 5, 6].includes(k) ? 'var(--good)' : 'var(--accent)', top: [2, 5, 6].includes(k) ? 'Dur' : '' })).concat([2, 5, 6].map(k => ({ f: r + min[k], lab: k + 1, col: 'var(--warn)', top: 'Moll' }))), { split: true }),
+      txt: `<p>Vergleich: Grün = Dur, Rot = Moll. Bei <b>Moll liegen die 3, 6 und 7 je einen Bund tiefer</b>. Alles andere ist gleich.</p><p>Am wichtigsten ist die <b>3</b>: Bei Dur ist sie <b>4 Bünde</b> über dem Grundton, bei Moll nur <b>3 Bünde</b>. Genau das hörst du als „fröhlich“ oder „traurig“.</p>`,
+      play: t => { [0, 4, 7].forEach((i, k) => pluck(open + r + i, t + k * 0.35, 0.9)); [0, 3, 7].forEach((i, k) => pluck(open + r + i, t + 1.4 + k * 0.35, 0.9)); } },
+    { t: '6. Aus der Tonleiter werden Akkorde', pic: lsSvg(st.s, [0, 2, 4].map(k => ({ f: r + maj[k], lab: k + 1, top: Core.name(pc + maj[k]) }))),
+      txt: `<p>Ein Akkord = <b>jeder zweite Ton</b> der Tonleiter: <b>1 – 3 – 5</b>. Von ${rootN} aus: ${[0, 2, 4].map(k => Core.name(pc + maj[k])).join(' – ')} = der Akkord <b>${rootN}</b>.</p><p>Das geht von jedem Ton der Tonleiter aus. Von der 2 aus: 2 – 4 – 6, von der 5 aus: 5 – 7 – 2 und so weiter. So entstehen die <b>7 Akkorde der Tonart</b> (Tabelle unten bei 3.).</p><p class="lsbox">Ist der Abstand 1 → 3 <b>4 Bünde</b>, ist der Akkord <b>Dur</b>. Sind es <b>3 Bünde</b>, ist er <b>Moll</b> (dann steht ein „m“ dahinter, z. B. Am).</p>`,
+      play: t => { [0, 4, 7].forEach((i, k) => pluck(open + r + i, t + k * 0.35, 0.9)); strum(rootN, t + 1.3, 0.55); } },
+    { t: '7. Jetzt du!', pic: lsSvg(st.s, scaleDots(maj, 'var(--good)'), { steps: true, tall: true }),
+      txt: `<p>Spiel die Dur-Tonleiter auf <b>einer Saite</b> nach: Bund ${maj.map(i => r + i).join(', ')}. Sag dabei die Zahlen mit: 1, 2, 3 …</p><p>Danach: Stell oben bei <b>1. Tonart</b> einen anderen Grundton ein. Die <b>Schritte bleiben gleich</b>, nur der Startbund ändert sich. Das ist das ganze Geheimnis.</p><p class="lsbox">Weiter geht’s mit <b>5. Nach Zahlen spielen</b> und <b>6. Dur- oder Moll-Form</b> weiter unten.</p>`,
+      play: t => maj.forEach((i, k) => pluck(open + r + i, t + k * 0.38, 0.9)) }];
+}
+function lsShow() { const all = lsSteps(), x = all[lsI]; $('lsStep').textContent = `${lsI + 1} / ${all.length}`; $('lsTitle').textContent = x.t; $('lsText').innerHTML = x.txt; $('lsPic').innerHTML = x.pic;
+  $('lsBack').disabled = lsI === 0; $('lsNext').textContent = lsI === all.length - 1 ? '↺ Von vorn' : 'Weiter ▶'; }
+$('lsNext').onclick = () => { lsI = (lsI + 1) % lsSteps().length; lsShow(); if (lsI === 6) win(10, '🎓 Tonleitern verstanden!', true); };
+$('lsBack').onclick = () => { lsI = Math.max(0, lsI - 1); lsShow(); };
+$('lsPlay').onclick = () => { stopAll(); lsSteps()[lsI].play(audio().currentTime + 0.1); };
+$('ghRoot').addEventListener('change', lsShow);
+lsShow();
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
@@ -3432,7 +3493,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
-  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
+  gehoer: [['Neu hier? Fang ganz oben bei „0. Erst verstehen“ an: 7 kurze Schritte mit Bild und Ton, auf einer einzigen Saite.', 'Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
   lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
   jam: [['Tonart und Stil wählen, „▶ Band starten“.', 'Oben siehst du, welcher Akkord gerade läuft, darunter die Griffbilder.', 'Spiel Töne der Tonleiter vom Griffbrett. Grüne Punkte klingen zum aktuellen Akkord am besten.', 'Mit Mikrofon sagt dir die App bei jedem Ton, ob er passt.'], ['tonleiter', 'bund', 'saiten', 'mikro']],
