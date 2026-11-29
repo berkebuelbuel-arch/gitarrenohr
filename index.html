@@ -464,6 +464,46 @@ html,body{overflow-x:clip}
     <p class="note">↓ = Abschlag, ↑ = Aufschlag, ✕ = gedämpfter Schlag (Chuck), B = nur die Basssaite. Blasse Pfeile: die Hand bewegt sich weiter, trifft die Saiten aber nicht. Beim Nachspielen prüft die App, ob jeder Schlag im Takt kommt und ob du bei Luftschlägen in der Luft bleibst. Ob du ab- oder aufwärts schlägst, kann ein Mikrofon nicht sicher hören: Darauf achtest du selbst mit der Hand-Animation.</p>
   </section>
 
+  <!-- By ear: major/minor scales, the chords in a key, ear training -->
+  <section class="panel" id="p-gehoer" hidden>
+    <div class="card">
+      <h2>1. Tonart wählen</h2>
+      <div class="row"><label>Grundton <select id="ghRoot"></select></label><label>Art <select id="ghQ"><option value="maj">Dur (fröhlich, hell)</option><option value="min">Moll (traurig, dunkel)</option></select></label></div>
+      <div class="row"><button class="btn" id="ghScale">▶ Tonleiter</button><button class="btn ghost" id="ghCad">▶ Typische Akkordfolge</button></div>
+    </div>
+    <div class="card">
+      <h2 id="ghScT">2. Die Tonleiter</h2>
+      <div class="chips" id="ghNotes" style="justify-content:flex-start"></div>
+      <div class="sub" id="ghSteps"></div>
+      <div class="tabbox"><div id="ghBoard"></div></div>
+      <p class="note">Orange = Grundton („Zuhause“). Jede Tonleiter hat 7 Töne. Den Unterschied zwischen Dur und Moll macht vor allem der 3. Ton: Bei Dur ist er 4 Halbtöne über dem Grundton, bei Moll nur 3.</p>
+    </div>
+    <div class="card">
+      <h2 id="ghChT">3. Die Akkorde der Tonart</h2>
+      <p class="sub">Auf jedem Ton der Tonleiter baut ein Akkord auf. Diese 7 Akkorde klingen zusammen, aus ihnen bestehen die meisten Lieder.</p>
+      <div class="tablewrap"><table class="lyt"><thead><tr><th>Stufe</th><th>Akkord</th><th>So fühlt er sich an</th><th></th></tr></thead><tbody id="ghChords"></tbody></table></div>
+      <div class="diagrams" id="ghDg"></div>
+      <p class="note" id="ghTip"></p>
+    </div>
+    <div class="card">
+      <h2>4. Gehörtraining</h2>
+      <div class="row"><label>Übung <select id="ghMode"><option value="mm">Dur oder Moll?</option><option value="deg">Welche Stufe? (Akkord erkennen)</option><option value="prog">Akkordfolge heraushören</option><option value="mel">Melodie nach Gehör nachspielen</option></select></label>
+        <label id="ghLvlL">Schwierigkeit <select id="ghLvl"><option value="1">Leicht: I, IV, V</option><option value="2">Mittel: + vi</option><option value="3">Schwer: + ii, iii</option></select></label>
+        <label><input type="checkbox" id="ghRand"> Zufällige Tonart</label></div>
+      <div class="row"><button class="btn" id="ghNew">▶ Neue Aufgabe</button><button class="btn ghost" id="ghAgain">🔁 Nochmal hören</button><button class="btn ghost" id="ghKeyAgain">🏠 Tonart nochmal</button></div>
+      <div class="mid center" id="ghQ2">Tipp auf „Neue Aufgabe“.</div>
+      <div class="sub center" id="ghPick"></div>
+      <div class="row" id="ghAns" style="justify-content:center"></div>
+      <div class="sub center" id="ghStat"></div>
+    </div>
+    <details class="help"><summary>🎧 So spielst du einen Song nach Gehör – in 5 Schritten</summary><ol>
+      <li><b>Grundton finden:</b> Hör auf das Ende einer Strophe oder des Refrains. Der Ton, bei dem das Lied „zur Ruhe kommt“, ist der Grundton. Summ ihn und such ihn auf der tiefen E- oder A-Saite. (Oder lass „Radio & YouTube“ die Tonart erkennen.)</li>
+      <li><b>Dur oder Moll?</b> Klingt das Lied hell und fröhlich: Dur. Eher traurig oder dunkel: Moll. Übung „Dur oder Moll?“ trainiert genau das.</li>
+      <li><b>Kandidaten-Akkorde:</b> Stell oben die Tonart ein. Die Tabelle zeigt dir die 7 möglichen Akkorde. Fast jeder Pop-, R&B- und Rocksong benutzt vor allem I, IV, V und vi.</li>
+      <li><b>Auf den Bass hören:</b> Der tiefste Ton verrät meist den Akkord. Spiel die Kandidaten mit und hör, welcher „reinpasst“ und welcher „schief“ klingt. Übung „Welche Stufe?“ und „Akkordfolge heraushören“ trainieren das.</li>
+      <li><b>Melodie heraushören:</b> Die Melodie besteht fast immer aus Tönen der Tonleiter. Probier die Töne vom Griffbrett oben aus. Übung „Melodie nach Gehör nachspielen“ trainiert das mit Mikrofon.</li></ol></details>
+  </section>
+
   <!-- Play mode: notes and chords scroll towards you, the app listens and scores -->
   <section class="panel" id="p-play" hidden>
     <div class="row">
@@ -1366,7 +1406,7 @@ const noteLabel = midi => Core.name(midi) + (Math.floor(midi / 12) - 1);
 let panel = 'idee';
 
 // ---------- tabs
-const GROUPS = { sw: [['sw', 'Song schreiben'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band']], ueb: [['play', '🎮 Lied-Modus'], ['strum', 'Strumming'], ['licks', 'Licks'], ['ueben', 'Akkorde & Tonleitern'], ['lieder', 'Lieder']],
+const GROUPS = { sw: [['sw', 'Song schreiben'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band']], ueb: [['play', '🎮 Lied-Modus'], ['gehoer', '👂 Nach Gehör'], ['strum', 'Strumming'], ['licks', 'Licks'], ['ueben', 'Akkorde & Tonleitern'], ['lieder', 'Lieder']],
   erk: [['idee', 'Idee → Tabs'], ['hoeren', 'Hören'], ['stimmen', 'Stimmen'], ['song', 'Song zerlegen'], ['radio', 'Radio & YouTube']], mem: [['gespeichert', 'Gespeichert']] };
 const groupOf = p => Object.keys(GROUPS).find(g => GROUPS[g].some(([id]) => id === p));
 document.querySelectorAll('.nv').forEach(b => b.onclick = () => showPanel(store.get('last.' + b.dataset.g, GROUPS[b.dataset.g][0][0])));
@@ -1543,7 +1583,7 @@ function loop() {
   if (panel === 'hoeren') showNote(p);
   if (panel === 'stimmen') tune(p);
   if (panel === 'ueben') practiceTick();
-  if (follow.on && ['idee', 'ueben', 'licks', 'sw'].includes(panel)) followTick(Math.sqrt(rms / 2048));
+  if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer'].includes(panel)) followTick(Math.sqrt(rms / 2048));
   if (free.on && panel === 'ueben') freeTick();
   if (speed.on && (panel === 'ueben' || panel === 'licks')) speedTick(level);
   if (st.on && st.mode === 'test' && panel === 'strum') strumTick(hf);
@@ -3115,6 +3155,95 @@ $('scGame').onclick = () => gameOpen('scale', $('scType').value, $('scRoot').val
 $('ideaGame').onclick = () => gameOpen('own', 'idea');
 $('lyGame').onclick = () => gameOpen('own', 'lyr');
 
+// ---------- by ear: major and minor keys, the seven chords in each, and ear training that builds on them
+// major: I ii iii IV V vi vii° · natural minor: i ii° III iv v VI VII (plus the major V that most minor songs use)
+const KEYS = {
+  maj: { iv: [0, 2, 4, 5, 7, 9, 11], q: ['', 'm', 'm', '', '', 'm', 'dim'], rom: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'], steps: 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb',
+    feel: ['Zuhause, Ruhe. Hier fängt fast jedes Lied an und hört auf.', 'Weich, leicht melancholisch. Führt gern zur V.', 'Selten, zart. Klingt wie eine Brücke.', 'Weg von Zuhause, offen und hell. Einer der 3 Hauptakkorde.', 'Spannung! Will unbedingt zurück zur I. Einer der 3 Hauptakkorde.', 'Die traurige Schwester der I. Typisch für Balladen und Pop.', 'Sehr gespannt, selten. Kurz vor der I.'] },
+  min: { iv: [0, 2, 3, 5, 7, 8, 10], q: ['m', 'dim', '', 'm', 'm', '', ''], rom: ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'], steps: 'Ganz – Halb – Ganz – Ganz – Halb – Ganz – Ganz',
+    feel: ['Zuhause, aber dunkel und ernst.', 'Gespannt und unruhig, selten.', 'Hell und hoffnungsvoll: der Dur-Akkord im Moll.', 'Schwer und traurig. Einer der Hauptakkorde.', 'Weich zurück. Oft wird stattdessen V in Dur gespielt (siehe unten).', 'Groß und episch, typisch für Balladen.', 'Stark und offen, führt gern zurück zur i.'] }
+};
+function keyChords(pc, q) { // [{rom, name, feel, root}] plus the major V in minor
+  const k = KEYS[q], out = k.iv.map((iv, i) => ({ rom: k.rom[i], name: Core.name(pc + iv) + k.q[i], feel: k.feel[i], deg: i }));
+  if (q === 'min') out.push({ rom: 'V', name: Core.name(pc + 7), feel: 'Die Dur-Version der v: viel mehr Spannung, will stark zurück zur i. In Moll-Songs fast immer so gespielt.', deg: 4, extra: true });
+  return out;
+}
+$('ghRoot').innerHTML = Core.NAMES.map((n, i) => `<option value="${i}" ${i === 0 ? 'selected' : ''}>${n}</option>`).join('');
+const ghKey = () => ({ pc: +$('ghRoot').value, q: $('ghQ').value });
+function ghShow() {
+  const { pc, q } = ghKey(), k = KEYS[q], name = Core.name(pc) + (q === 'maj' ? '-Dur' : '-Moll'), pcs = k.iv.map(i => (pc + i) % 12), ch = keyChords(pc, q);
+  $('ghScT').textContent = '2. Die Tonleiter ' + name; $('ghChT').textContent = '3. Die Akkorde in ' + name;
+  $('ghNotes').innerHTML = pcs.map((x, i) => `<span class="chip${i ? '' : ' on'}"><b>${i + 1}</b> ${Core.name(x)}</span>`).join('');
+  $('ghSteps').textContent = 'Schritte: ' + k.steps + ' (Ganz = 2 Bünde, Halb = 1 Bund)';
+  $('ghBoard').innerHTML = fretboard(pcs, pc, null);
+  $('ghChords').innerHTML = ch.map((c, i) => `<tr><td><b>${c.rom}</b></td><td><span class="tapchord" data-ch="${c.name}"><b>${c.name}</b></span></td><td>${c.feel}</td><td><button class="btn ghost small" data-play="${c.name}">▶</button></td></tr>`).join('');
+  $('ghDg').innerHTML = ch.map(c => diagram(c.name)).join('');
+  const I = ch[0].name, IV = ch[3].name, V = q === 'min' ? ch[7].name : ch[4].name, vi = ch[5].name;
+  $('ghTip').innerHTML = q === 'maj' ? `💡 Mit <b>${I}, ${IV}, ${V}</b> (I, IV, V) und <b>${vi}</b> (vi) kannst du tausende Songs in ${name} spielen. Die berühmte Pop-Folge ist I – V – vi – IV: <b>${I} – ${V} – ${vi} – ${IV}</b>.`
+    : `💡 Die wichtigsten Akkorde in ${name}: <b>${I}, ${IV}, ${V}</b> (i, iv, V) und <b>${ch[5].name}, ${ch[6].name}</b> (VI, VII). Beliebte Folge: i – VI – VII – i: <b>${I} – ${ch[5].name} – ${ch[6].name} – ${I}</b>. Die Dur-Tonart mit denselben Tönen ist ${Core.name(pc + 3)}-Dur.`;
+}
+['ghRoot', 'ghQ'].forEach(id => $(id).onchange = ghShow);
+$('ghChords').onclick = e => { const b = e.target.closest('[data-play]'); if (b) strum(b.dataset.play, audio().currentTime + 0.05, 0.55); const c = e.target.closest('[data-ch]'); if (c) gripShow(c.dataset.ch); };
+function ghScaleNotes(pc, q) { return G.scaleNotes(pc, KEYS[q].iv, 1, 'up'); }
+function ghPlayScale(pc, q, t = audio().currentTime + 0.1) { ghScaleNotes(pc, q).forEach((m, i) => pluck(m, t + i * 0.32, 0.85)); return t + 8 * 0.32; }
+function ghCadence(pc, q, t = audio().currentTime + 0.1) { // I – IV – V – I tells the ear where "home" is
+  const ch = keyChords(pc, q), seq = [ch[0], ch[3], q === 'min' ? ch[7] : ch[4], ch[0]].map(c => c.name);
+  seq.forEach((c, i) => strum(c, t + i * 0.75, 0.5)); return t + seq.length * 0.75 + 0.3;
+}
+$('ghScale').onclick = () => { stopAll(); const { pc, q } = ghKey(); ghPlayScale(pc, q); };
+$('ghCad').onclick = () => { stopAll(); const { pc, q } = ghKey(); ghCadence(pc, q); };
+// ear training
+const gh = { q: null, n: 0, ok: 0, streak: 0, pick: [] };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function ghPool(pc, q) { const ch = keyChords(pc, q), lvl = +$('ghLvl').value, idx = q === 'maj' ? [0, 3, 4, ...(lvl > 1 ? [5] : []), ...(lvl > 2 ? [1, 2] : [])] : [0, 3, 7, ...(lvl > 1 ? [5, 6] : []), ...(lvl > 2 ? [2, 4] : [])]; return idx.map(i => ch[i]); }
+function ghNew() {
+  stopAll(); if (follow.on) { follow.on = false; $('followCard').hidden = true; }
+  if ($('ghRand').checked) { $('ghRoot').value = Math.floor(Math.random() * 12); ghShow(); }
+  const { pc, q } = ghKey(), mode = $('ghMode').value; gh.pick = [];
+  if (mode === 'mm') { const r = Math.floor(Math.random() * 12), isMaj = Math.random() < 0.5, kind = rnd(['chord', 'chord', 'scale']);
+    gh.q = { mode, r, isMaj, kind, ans: isMaj ? 'Dur' : 'Moll', opts: ['Dur', 'Moll'] }; }
+  if (mode === 'deg') { const pool = ghPool(pc, q), c = rnd(pool); gh.q = { mode, pc, kq: q, chord: c, ans: c.rom, opts: pool.map(x => x.rom) }; }
+  if (mode === 'prog') { const pool = ghPool(pc, q), seq = [pool[0]]; for (let i = 1; i < 4; i++) { let c; do c = rnd(pool); while (c === seq[i - 1]); seq.push(c); }
+    gh.q = { mode, pc, kq: q, seq, ans: seq.map(c => c.rom).join(' – '), opts: pool.map(x => x.rom), pool }; }
+  if (mode === 'mel') { const sc = ghScaleNotes(pc, q), len = 3 + Math.min(3, Math.floor(gh.ok / 3)); let i = 0; const idx = [0];
+    for (let k = 1; k < len; k++) { i = Math.max(0, Math.min(7, i + rnd([-2, -1, 1, 1, 2, 3]))); idx.push(i); }
+    gh.q = { mode, pc, kq: q, midis: idx.map(j => sc[j]) }; }
+  ghAsk(); ghPlay();
+}
+function ghAsk() {
+  const q = gh.q; if (!q) return; $('ghPick').textContent = ''; $('ghQ2').className = 'mid center';
+  const label = { mm: 'Klingt das nach Dur oder Moll?', deg: `Erst die Tonart, dann ein Akkord. Welche Stufe ist er?`, prog: 'Erst die Tonart, dann 4 Akkorde. Tipp sie der Reihe nach an (der erste ist immer die I).', mel: 'Erst die Tonart, dann eine kurze Melodie. Spiel sie auf der Gitarre nach!' }[q.mode];
+  $('ghQ2').textContent = label;
+  if (q.mode === 'mel') { $('ghAns').innerHTML = `<button class="btn ghost small" id="ghShowSol">👀 Lösung zeigen</button>`;
+    const tab = G.tabify(q.midis.map((m, i) => ({ midi: m, start: i, dur: 1 })), true);
+    follow.key = 'gehoer.mel'; follow.board = null; follow.restart = ghNew; followStart(tab, [], $('ghAns'), true);
+    $('ghShowSol').onclick = () => $('followCard').classList.remove('hideTab');
+    if (!running) say('Tipp oben auf „🎤 Mikrofon starten“, dann hört die App, ob du richtig spielst.', true); return; }
+  const names = q.mode === 'mm' ? {} : Object.fromEntries((q.pool || ghPool(q.pc, q.kq)).map(c => [c.rom, c.name]));
+  $('ghAns').innerHTML = q.opts.map(o => `<button class="btn ghost" data-ans="${o}">${o}${names[o] ? ` <span class="sub">(${names[o]})</span>` : ''}</button>`).join('');
+}
+function ghPlay(keyOnly) {
+  const q = gh.q; if (!q) return; stopAll(); const a = audio(); let t = a.currentTime + 0.1;
+  if (q.mode === 'mm') { if (q.kind === 'chord') strum(Core.name(q.r) + (q.isMaj ? '' : 'm'), t, 0.6); else G.scaleNotes(q.r, q.isMaj ? KEYS.maj.iv : KEYS.min.iv, 1, 'up').forEach((m, i) => pluck(m, t + i * 0.28, 0.85)); return; }
+  t = ghCadence(q.pc, q.kq, t) + 0.5; if (keyOnly) return;
+  if (q.mode === 'deg') { strum(q.chord.name, t, 0.6); strum(q.chord.name, t + 0.9, 0.45); }
+  if (q.mode === 'prog') q.seq.forEach((c, i) => { strum(c.name, t + i * 1.4, 0.55); strum(c.name, t + i * 1.4 + 0.7, 0.35); });
+  if (q.mode === 'mel') q.midis.forEach((m, i) => pluck(m, t + i * 0.55, 0.9));
+}
+$('ghAns').addEventListener('click', e => {
+  const b = e.target.closest('[data-ans]'), q = gh.q; if (!b || !q || q.done) return; const a = b.dataset.ans;
+  if (q.mode === 'prog') { gh.pick.push(a); $('ghPick').textContent = 'Deine Folge: ' + gh.pick.join(' – '); if (gh.pick.length < 4) return; }
+  const guess = q.mode === 'prog' ? gh.pick.join(' – ') : a, right = guess === q.ans; q.done = true; gh.n++;
+  if (right) { gh.ok++; gh.streak++; win(q.mode === 'prog' ? 15 : 5, q.mode === 'prog' ? '👂 Akkordfolge erkannt!' : '👂 Richtig gehört!', gh.streak % 5 === 0); } else gh.streak = 0;
+  const sol = q.mode === 'mm' ? q.ans : q.mode === 'deg' ? `${q.ans} (${q.chord.name})` : `${q.ans} (${q.seq.map(c => c.name).join(' – ')})`;
+  $('ghQ2').textContent = right ? '✓ Richtig! ' + sol : '✗ Richtig wäre: ' + sol; $('ghQ2').className = 'mid center ' + (right ? 'ok-flash' : 'bad-flash');
+  if (q.mode !== 'mm') $('ghPick').textContent = 'Tipp: Hör sie dir mit „🔁 Nochmal hören“ noch einmal an und vergleiche.';
+  $('ghStat').textContent = `${gh.ok} von ${gh.n} richtig · Serie ${gh.streak}`; gh.pick = [];
+});
+$('ghNew').onclick = ghNew; $('ghAgain').onclick = () => ghPlay(); $('ghKeyAgain').onclick = () => { if (gh.q && gh.q.mode !== 'mm') ghPlay(true); else { const { pc, q } = ghKey(); stopAll(); ghCadence(pc, q); } };
+$('ghMode').onchange = () => { $('ghLvlL').hidden = !['deg', 'prog'].includes($('ghMode').value); gh.q = null; $('ghAns').innerHTML = ''; $('ghQ2').textContent = 'Tipp auf „Neue Aufgabe“.'; };
+$('ghMode').onchange(); ghShow();
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
@@ -3134,6 +3263,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
+  gehoer: [['Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
   lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
   jam: [['Tonart und Stil wählen, „▶ Band starten“.', 'Oben siehst du, welcher Akkord gerade läuft, darunter die Griffbilder.', 'Spiel Töne der Tonleiter vom Griffbrett. Grüne Punkte klingen zum aktuellen Akkord am besten.', 'Mit Mikrofon sagt dir die App bei jedem Ton, ob er passt.'], ['tonleiter', 'bund', 'saiten', 'mikro']],
