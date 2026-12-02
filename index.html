@@ -258,6 +258,7 @@ html,body{overflow-x:clip}
 .tab{border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--surface)}
 .tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .topbar h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fbwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .fblegend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:.85rem;color:var(--muted);margin-top:8px}
 .fblegend span{display:inline-flex;align-items:center;gap:6px}
 .fblegend i{width:14px;height:14px;border-radius:50%;display:inline-block;box-sizing:border-box;border:1px solid #0003}
@@ -298,6 +299,7 @@ html,body{overflow-x:clip}
 .kstitle{font-size:1rem;margin-top:6px}
 #ksNums{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
 #ksNums span.cur{background:#16b364;color:#fff;border-color:#16b364;transform:scale(1.15)}
+.row label.sub{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
 </style>
 
 <div class="wrap">
@@ -1893,8 +1895,8 @@ function followStart(seq, tech = [], host = $('ideaCard'), hide = false) {
   $('followCard').classList.toggle('hideTab', hide); // by ear: a note is revealed once you found it
   host.after($('followCard')); // the card follows you into the panel that started it
   Object.assign(follow, { on: true, i: 0, stable: 0, wrong: 0, needRelease: false, errors: 0, lastWrong: null, t0: performance.now() }); free.on && freeStop();
-  $('followTab').innerHTML = '<div class="fcol lab">' + [5, 4, 3, 2, 1, 0].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
-    follow.seq.map((p, i) => `<div class="fcol" id="fc${i}">` + [5, 4, 3, 2, 1, 0].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
+  $('followTab').innerHTML = '<div class="fcol lab">' + [0, 1, 2, 3, 4, 5].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
+    follow.seq.map((p, i) => `<div class="fcol" id="fc${i}">` + [0, 1, 2, 3, 4, 5].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
   $('followCard').hidden = false; followShow();
   if (!running) say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true);
 }
@@ -2275,21 +2277,23 @@ $('scRoot').innerHTML = Core.NAMES.map((n, i) => `<option value="${i}" ${i === 9
 $('scType').innerHTML = '<optgroup label="Tonleitern">' + G.SCALES.map(([n], i) => `<option value="s${i}" ${i === 5 ? 'selected' : ''}>${n}</option>`).join('') + '</optgroup><optgroup label="Arpeggios">' + G.ARPS.map(([n], i) => `<option value="a${i}">Arpeggio ${n}</option>`).join('') + '</optgroup>';
 const scaleSel = () => { const v = $('scType').value, pc = +$('scRoot').value, [nm, iv] = (v[0] === 'a' ? G.ARPS : G.SCALES)[+v.slice(1)], midis = G.scaleNotes(pc, iv, +$('scOct').value, $('scDir').value);
   return { pc, nm, iv, midis, tab: G.tabify(midis.map((m, i) => ({ midi: m, start: i * 0.5, dur: 0.45 })), false) }; };
-// the neck: upright on a phone (big, readable), lying down on wider screens; wood, frets, inlays, strings of real thickness
+// the neck as you see it while playing (like learning apps): lying down, nut on the left, thick E string (6) on top; wood, frets, inlays
 // pcs: pitch classes to show · root: orange · target {s,f}: pulsing ring · found: pcs shown green · marks [{s,f,main}]: where you play
 // opts: { orient: 'v'|'h', lo, hi (fret range), label: midi => text, legend: false, foundLabel }
+let fbN = 0;
 function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
-  const vert = opts.orient ? opts.orient === 'v' : innerWidth < 640, lo = opts.lo ?? 0, hi = opts.hi ?? 12, n = hi - lo + 1;
+  const vert = opts.orient === 'v', lo = opts.lo ?? 0, hi = opts.hi ?? 12, n = hi - lo + 1;
   const label = opts.label || (m => Core.name(m)), mini = !!opts.mini;
-  const cs = vert ? 54 : (mini ? 30 : 34), fs = vert ? 48 : (mini ? 46 : 56); // string spacing, fret spacing
-  const padA = 34, padB = vert ? 34 : 30, neckW = 5 * cs + 28, neckL = n * fs;
+  const cs = vert ? 54 : (mini ? 30 : 34), fs = vert ? 48 : (mini ? 46 : innerWidth < 640 ? 46 : 56); // narrower frets on a phone so a whole position fits // string spacing, fret spacing
+  const padA = vert ? 34 : 46, padB = vert ? 34 : 30, neckW = 5 * cs + 28, neckL = n * fs;
   const W = vert ? padA + neckW + 14 : padA + neckL + 14, H = vert ? padB + neckL + 10 : 10 + neckW + (mini ? 16 : 22);
   // position of string s at fret f (f = lo..hi); fret 0 sits just in front of the nut
-  const P = (s2, f) => { const along = (f - lo) * fs + fs / 2, across = 14 + (vert ? s2 : 5 - s2) * cs; return vert ? [padA + across, padB + along] : [padA + along, 10 + across]; };
+  const P = (s2, f) => { const along = (f - lo) * fs + fs / 2, across = 14 + s2 * cs; return vert ? [padA + across, padB + along] : [padA + along, 10 + across]; };
   const line = (a1, b1, a2, b2, st, w, extra = '') => vert ? `<line x1="${padA + b1}" y1="${padB + a1}" x2="${padA + b2}" y2="${padB + a2}" stroke="${st}" stroke-width="${w}" ${extra}/>` : `<line x1="${padA + a1}" y1="${10 + b1}" x2="${padA + a2}" y2="${10 + b2}" stroke="${st}" stroke-width="${w}" ${extra}/>`;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;margin:0 auto" role="img" aria-label="Griffbrett">`;
-  svg += vert ? `<rect x="${padA}" y="${padB}" width="${neckW}" height="${neckL}" rx="8" fill="url(#fbWood)"/>` : `<rect x="${padA}" y="10" width="${neckL}" height="${neckW}" rx="8" fill="url(#fbWood)"/>`;
-  svg += `<defs><linearGradient id="fbWood" x1="0" y1="0" x2="${vert ? 1 : 0}" y2="${vert ? 0 : 1}"><stop offset="0" stop-color="#3b2a1e"/><stop offset=".5" stop-color="#4a3424"/><stop offset="1" stop-color="#36261b"/></linearGradient></defs>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;min-width:${mini || n <= 8 ? 0 : Math.min(W, 560)}px;height:auto;display:block;margin:0 auto" role="img" aria-label="Griffbrett, dicke E-Saite oben">`;
+  const gid = 'fbWood' + (++fbN); // own id per drawing: a hidden page's gradient would leave the others without wood
+  svg += vert ? `<rect x="${padA}" y="${padB}" width="${neckW}" height="${neckL}" rx="8" fill="url(#${gid})"/>` : `<rect x="${padA}" y="10" width="${neckL}" height="${neckW}" rx="8" fill="url(#${gid})"/>`;
+  svg += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="${vert ? 1 : 0}" y2="${vert ? 0 : 1}"><stop offset="0" stop-color="#3b2a1e"/><stop offset=".5" stop-color="#4a3424"/><stop offset="1" stop-color="#36261b"/></linearGradient></defs>`;
   for (let f = lo; f <= hi; f++) { // inlays and frets
     const mid = (f - lo) * fs + fs / 2;
     if ([3, 5, 7, 9, 15, 17].includes(f)) svg += vert ? `<circle cx="${padA + neckW / 2}" cy="${padB + mid}" r="6" fill="#e9dcc6" opacity=".35"/>` : `<circle cx="${padA + mid}" cy="${10 + neckW / 2}" r="6" fill="#e9dcc6" opacity=".35"/>`;
@@ -2299,9 +2303,10 @@ function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
     svg += `<text x="${nx}" y="${ny}" text-anchor="${vert ? 'end' : 'middle'}" font-size="${mini ? 10 : 12}" font-weight="${[3, 5, 7, 9, 12].includes(f) ? 800 : 400}" fill="var(--muted)">${f}</text>`;
   }
   for (let s2 = 0; s2 < 6; s2++) { // strings: thick bass, thin treble
-    const across = 14 + (vert ? s2 : 5 - s2) * cs; svg += line(2, across, neckL - 2, across, s2 < 3 ? '#c9a66b' : '#d9d9d9', 3.2 - s2 * 0.42);
-    const lx = vert ? padA + across : padA - 10, ly = vert ? padB - 10 : 10 + across + 4;
-    svg += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${mini ? 11 : 13}" font-weight="700" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
+    const across = 14 + s2 * cs; svg += line(2, across, neckL - 2, across, s2 < 3 ? '#c9a66b' : '#d9d9d9', 3.4 - s2 * 0.45);
+    const lx = vert ? padA + across : padA - 8, ly = vert ? padB - 10 : 10 + across + 4;
+    svg += vert ? `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">${STR_NAMES[s2]}</text>`
+      : `<text x="${lx}" y="${ly}" text-anchor="end" font-size="${mini ? 11 : 13}" font-weight="800" fill="var(--fg)">${STR_NAMES[s2]}<tspan font-size="${mini ? 9 : 10}" font-weight="600" fill="var(--muted)"> ${6 - s2}</tspan></text>`; // name and string number
   }
   const r = vert ? 17 : (mini ? 12 : 14), dot = (s2, f, fill, txt, txtCol, ring) => { const [x, y] = P(s2, f);
     if (ring) return `<circle class="fbpulse" cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="#2ee88a" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r + 4}" fill="#16b364" stroke="#fff" stroke-width="3"/>` +
@@ -2313,7 +2318,7 @@ function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
   if (target && target.f >= lo && target.f <= hi && pcs.includes((G.OPEN[target.s] + target.f) % 12)) svg += dot(target.s, target.f, '', label(G.OPEN[target.s] + target.f), '#fff', true); // drawn last, on top
   marks.forEach(mk => { if (mk.f < lo || mk.f > hi) return; const m = G.OPEN[mk.s] + mk.f, [x, y] = P(mk.s, mk.f);
     svg += mk.box ? dot(mk.s, mk.f, mk.root ? '#e8a33d' : '#f4ede2', mk.lab ?? label(m), mk.root ? '#fff' : '#3b2a1e', !!(target && target.s === mk.s && target.f === mk.f)) : mk.main ? dot(mk.s, mk.f, '#e8a33d', mk.lab ?? label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
-  svg += '</svg>';
+  svg = '<div class="fbwrap">' + svg + '</svg></div>';
   if (opts.legend === false || mini || (!pcs.length && !marks.length)) return svg;
   const leg = marks.some(m => m.box) ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(target ? [['#16b364', 'jetzt spielen']] : [])] : pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#16b364', 'jetzt spielen']] : [])]
     : [['#e8a33d', 'hier gespielt'], ...(marks.some(m => !m.main) ? [['none', 'gleicher Ton woanders', true]] : [])];
@@ -2389,8 +2394,8 @@ function speedStart(seq, lens, tech, key, host) {
   if (follow.on) { follow.on = false; $('followCard').hidden = true; } if (free.on) freeStop();
   Object.assign(speed, { seq, lens, tech, key, bpm: store.get('bpm.' + key, 70) });
   host.after($('speedCard')); $('speedCard').hidden = false;
-  $('spdTab').innerHTML = '<div class="fcol lab">' + [5, 4, 3, 2, 1, 0].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
-    seq.map((p, i) => `<div class="fcol" id="sd${i}">` + [5, 4, 3, 2, 1, 0].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
+  $('spdTab').innerHTML = '<div class="fcol lab">' + [0, 1, 2, 3, 4, 5].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
+    seq.map((p, i) => `<div class="fcol" id="sd${i}">` + [0, 1, 2, 3, 4, 5].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
   if (!running) { say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true); return; }
   speedRun();
 }
@@ -2812,8 +2817,8 @@ function lkData() {
 function lkShow(cur = -1) {
   const d = lkData();
   $('lkTitle').textContent = d.l.t + ' · in ' + Core.name(+$('lkKey').value); $('lkHow').textContent = d.l.how; $('lkCount').textContent = `${G.LICKS.length} Licks × 12 Tonarten`;
-  $('lkTab').innerHTML = '<div class="fcol lab">' + [5, 4, 3, 2, 1, 0].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
-    d.tab.map((p, i) => `<div class="fcol${i === cur ? ' cur' : ''}">` + [5, 4, 3, 2, 1, 0].map(s => p.s === s ? `<span class="n">${G.label(p, d.tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
+  $('lkTab').innerHTML = '<div class="fcol lab">' + [0, 1, 2, 3, 4, 5].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
+    d.tab.map((p, i) => `<div class="fcol${i === cur ? ' cur' : ''}">` + [0, 1, 2, 3, 4, 5].map(s => p.s === s ? `<span class="n">${G.label(p, d.tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
   const marks = d.tab.map((p, i) => ({ s: p.s, f: p.f, main: i === cur })).filter(m => m.f <= 12);
   $('lkBoard').innerHTML = fretboard([], null, null, [], cur >= 0 ? marks : marks.map(m => ({ ...m, main: false })));
   if (cur >= 0) { const p = d.tab[cur], tk = d.tech[cur].t;
@@ -3354,7 +3359,7 @@ function gameDraw() {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   if (!gmCss) { const cs = getComputedStyle(document.documentElement); gmCss = { acc: cs.getPropertyValue('--accent').trim() || '#d9a441', good: cs.getPropertyValue('--good').trim() || '#5fb89a', warn: cs.getPropertyValue('--warn').trim() || '#e08a62' }; }
-  const g = game, top = 26, bot = H - 22, laneY = s => top + (5 - s) * (bot - top) / 5, nowX = Math.max(70, W * 0.2), ppb = Math.max(70, Math.min(140, W / 6)) / Math.max(0.5, g.rate || 1) * 0.8, bx = b => nowX + (b - g.beat) * ppb;
+  const g = game, top = 26, bot = H - 22, laneY = s => top + s * (bot - top) / 5, nowX = Math.max(70, W * 0.2), ppb = Math.max(70, Math.min(140, W / 6)) / Math.max(0.5, g.rate || 1) * 0.8, bx = b => nowX + (b - g.beat) * ppb;
   const meter = g.song ? g.song.meter : 4;
   for (let b = Math.ceil(g.beat - nowX / ppb); bx(b) < W; b++) { const xx = bx(b); x.strokeStyle = ((b % meter) + meter) % meter === 0 ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.07)'; x.lineWidth = 1; x.beginPath(); x.moveTo(xx, top - 12); x.lineTo(xx, bot + 12); x.stroke(); }
   for (let s = 0; s < 6; s++) { x.strokeStyle = LANE_COL[s] + '88'; x.lineWidth = 1 + (5 - s) * 0.35; x.beginPath(); x.moveTo(0, laneY(s)); x.lineTo(W, laneY(s)); x.stroke();
@@ -3569,9 +3574,9 @@ function shapeBox(rootMidi, iv, str) {
   return out;
 }
 function shapeSvg(pos, opts = {}) { // a small window of the neck, numbers instead of note names
-  const fr = pos.map(p => p.f), lo = Math.max(0, Math.min(...fr) - 1), n = Math.max(5, Math.max(...fr) - lo + 2), W = 70 + n * 52, H = 170, x = f => 46 + (f - lo) * 52, y = s2 => 20 + (5 - s2) * 26;
+  const fr = pos.map(p => p.f), lo = Math.max(0, Math.min(...fr) - 1), n = Math.max(5, Math.max(...fr) - lo + 2), W = 70 + n * 52, H = 170, x = f => 46 + (f - lo) * 52, y = s2 => 20 + s2 * 26;
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none" role="img" aria-label="Form auf dem Griffbrett">`;
-  for (let f = lo; f <= lo + n; f++) svg += `<line x1="${x(f) - 26}" x2="${x(f) - 26}" y1="14" y2="${y(0) + 6}" stroke="var(--line)" stroke-width="${f === 0 ? 5 : 2}"/>`;
+  for (let f = lo; f <= lo + n; f++) svg += `<line x1="${x(f) - 26}" x2="${x(f) - 26}" y1="14" y2="${y(5) + 6}" stroke="var(--line)" stroke-width="${f === 0 ? 5 : 2}"/>`;
   for (let s2 = 0; s2 < 6; s2++) svg += `<line x1="20" x2="${W - 6}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="1.5"/><text x="4" y="${y(s2) + 4}" font-size="11" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
   if (opts.frets) for (let f = Math.max(1, lo); f < lo + n; f++) svg += `<text x="${x(f)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">${f}</text>`;
   else svg += `<text x="${x(pos[0].f)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--accent)">dein Grundton-Bund</text>`;
@@ -3719,10 +3724,10 @@ function vwMelTab(w, mi) { // the melody (written in C) moved into the window's 
   return null;
 }
 function vwBoard(target) {
-  const w = vwW(), lo = w.lo === 0 ? 0 : w.lo - 1, hi = w.hi + 1, sp = 56, W = 60 + (hi - lo + 1) * sp, H = 184, x = f => 40 + (f - lo) * sp + sp / 2, y = s2 => 22 + (5 - s2) * 26;
+  const w = vwW(), lo = w.lo === 0 ? 0 : w.lo - 1, hi = w.hi + 1, sp = 56, W = 60 + (hi - lo + 1) * sp, H = 184, x = f => 40 + (f - lo) * sp + sp / 2, y = s2 => 22 + s2 * 26;
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto" role="img" aria-label="Das 4-Bund-Fenster">`;
-  svg += `<rect x="${x(w.lo) - sp / 2 + (w.lo === 0 ? sp : 0)}" y="8" width="${(w.hi - w.lo + (w.lo === 0 ? 0 : 1)) * sp}" height="${y(0) - 2}" rx="8" fill="var(--accent)" opacity=".1"/>`;
-  for (let f = Math.max(1, lo); f <= hi; f++) svg += `<line x1="${x(f) - sp / 2}" x2="${x(f) - sp / 2}" y1="12" y2="${y(0) + 6}" stroke="var(--line)" stroke-width="${f === 1 ? 5 : 2}"/><text x="${x(f)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="var(--muted)">${f}</text>`;
+  svg += `<rect x="${x(w.lo) - sp / 2 + (w.lo === 0 ? sp : 0)}" y="8" width="${(w.hi - w.lo + (w.lo === 0 ? 0 : 1)) * sp}" height="${y(5) - 2}" rx="8" fill="var(--accent)" opacity=".1"/>`;
+  for (let f = Math.max(1, lo); f <= hi; f++) svg += `<line x1="${x(f) - sp / 2}" x2="${x(f) - sp / 2}" y1="12" y2="${y(5) + 6}" stroke="var(--line)" stroke-width="${f === 1 ? 5 : 2}"/><text x="${x(f)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="var(--muted)">${f}</text>`;
   for (let f = w.lo === 0 ? 1 : w.lo; f <= w.hi; f++) svg += `<text x="${x(f)}" y="${H - 6}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">Finger ${f - (w.lo === 0 ? 1 : w.lo) + 1}</text>`;
   for (let s2 = 0; s2 < 6; s2++) svg += `<line x1="30" x2="${W - 6}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="${1 + (5 - s2) * 0.3}"/><text x="4" y="${y(s2) + 4}" font-size="12" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
   for (let s2 = 0; s2 < 6; s2++) for (let f = Math.max(0, w.lo); f <= w.hi; f++) { if (!vwIn(w, f)) continue; const m = G.OPEN[s2] + f, rel = ((m - w.pc) % 12 + 12) % 12, k = KEYS.maj.iv.indexOf(rel); if (k < 0) continue;
@@ -3939,7 +3944,7 @@ kScaleShow();
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
   mikro: ['Mikrofon', 'Ganz oben „🎤 Mikro starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
-  saiten: ['Saiten', 'Von dick nach dünn heißen sie E A D G H e. Die dicke tiefe E-Saite ist beim Spielen oben, die dünne hohe e-Saite unten.'],
+  saiten: ['Saiten', 'Von dick nach dünn heißen sie E A D G H e, nummeriert von 6 bis 1: Die dicke E-Saite ist die 6, die dünne e-Saite die 1. In allen Bildern der App liegt die dicke E-Saite oben, so wie du beim Spielen auf deine Gitarre schaust.'],
   bund: ['Bund', 'Die Felder zwischen den Metallstäbchen auf dem Hals. Bund 1 ist am Kopf der Gitarre. Drück mit der Fingerkuppe knapp hinter dem Stäbchen.'],
   griffbild: ['Griffbild lesen', 'Senkrechte Linien = Saiten (links die dicke E, rechts die dünne e). Waagerechte Linien = Bünde. Punkt = dort drücken. o = Saite leer mitklingen lassen. x = Saite nicht anschlagen. Balken = Barré: ein Finger drückt mehrere Saiten. Tipp auf jedes Griffbild oder jeden Akkordnamen: Dann siehst du groß, welcher Finger wohin kommt.'],
   akkord: ['Akkord', 'Mehrere Töne gleichzeitig: Die linke Hand greift das Griffbild, die rechte schlägt die Saiten an.'],
