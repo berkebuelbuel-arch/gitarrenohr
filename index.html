@@ -258,6 +258,21 @@ html,body{overflow-x:clip}
 .tab{border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--surface)}
 .tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .topbar h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fblegend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:.85rem;color:var(--muted);margin-top:8px}
+.fblegend span{display:inline-flex;align-items:center;gap:6px}
+.fblegend i{width:14px;height:14px;border-radius:50%;display:inline-block;box-sizing:border-box;border:1px solid #0003}
+.fbpulse{animation:fbp 1s ease-in-out infinite}
+@keyframes fbp{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.fbpulse{animation:none}}
+.tabbox:has(svg){background:var(--surface)}
+.fnext{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fnext #followMini{flex:0 1 240px}
+.heard{display:flex;align-items:center;gap:10px;font-size:1.05rem;font-weight:700;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.hdot{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.hdot.ok{background:var(--good);box-shadow:0 0 0 4px #3aa67633}
+.hdot.off{background:var(--warn)}
+.hdot.busy{background:#6c8fd6}
+@media (orientation: landscape) and (max-height: 560px){.nav{padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom))}.nv{flex-direction:row;justify-content:center;gap:6px;font-size:.8rem;padding:4px}.nv span{font-size:1.05rem}.wrap{padding-bottom:56px!important}}
 </style>
 
 <div class="wrap">
@@ -349,8 +364,9 @@ html,body{overflow-x:clip}
     </div>
     <div class="card" id="followCard" hidden>
       <div class="prow"><h2>Nachspielen</h2><span class="pill" id="followProg">0 / 0</span></div>
-      <div class="mid" id="followNext">–</div>
-      <div class="sub" id="followHeard">Ich höre: –</div>
+      <div class="fnext"><div class="mid" id="followNext">–</div><div id="followMini"></div></div>
+      <div class="heard" id="followHeardBox"><span class="hdot" id="followDot"></span><span id="followHeard">Ich höre: –</span></div>
+      <div class="row"><button class="btn small" id="followMic" hidden>🎤 Mikro starten, damit ich dich höre</button><label class="sub"><input type="checkbox" id="hpBox"> 🎧 Ich spiele mit Kopfhörern</label></div>
       <div class="ftab" id="followTab" aria-live="polite"></div>
       <div class="row">
         <button class="btn ghost small" id="followHear">▶ Ton anhören</button>
@@ -1569,7 +1585,8 @@ function showPanel(p) {
 }
 
 // ---------- audio output: plucked-string synth, strums, clicks
-let ctx = null;
+let micQuiet = true, micBusy = false;
+let ctx = null, outUntil = 0, noiseFloor = 0.002, lastClarity = 0; // outUntil: until when the app itself is sounding (real speakers only)
 function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); setTimeout(loadSamples, 0); } if (ctx.state === 'suspended' && !ctx.startRendering) ctx.resume(); return ctx; } // an offline render context starts itself
 const pluckCache = {}, playing = [];
 // mixing desk per audio context: guitar (warm filter + chorus), keys, drums -> reverb + gentle compressor -> speakers
@@ -1628,6 +1645,7 @@ function pluckBuf(midi) {
   return pluckCache[key] = b;
 }
 function pluck(midi, t, vol = 1, out) {
+  if (ctx && !ctx.startRendering) outUntil = Math.max(outUntil, t + 0.9);
   if (samplesOn && !out && sample('gtr', midi, t, vol * 0.9)) return;
   const a = audio(), s = a.createBufferSource(), g = a.createGain();
   s.buffer = pluckBuf(midi); g.gain.value = vol; s.connect(g); g.connect(out || bus(a).gtr); s.start(t); playing.push(s);
@@ -1722,7 +1740,11 @@ function loop() {
   if (quiet === 180) say('Es kommt kein Ton an. ' + micInfo() + '. Schick mir diese Zeile, dann kann ich es reparieren.', true);
   const half = ctx.sampleRate > 32000, x = half ? Core.decimate2(buf) : buf, sr = half ? ctx.sampleRate / 2 : ctx.sampleRate;
   const p = Core.detectPitch(x.subarray(x.length - 2048), sr);
-  lastPitch = p && p.clarity > 0.6 ? Core.noteOf(p.freq) : null; lastMidiF = lastPitch ? Core.midiOf(p.freq) : null;
+  // only trust a pitch that is clearly louder than the room, and not while the app's own speaker sound is still ringing
+  noiseFloor = level < noiseFloor ? noiseFloor * 0.7 + level * 0.3 : Math.min(0.03, noiseFloor * 1.003 + 1e-6);
+  const loud = level > Math.max(0.004, noiseFloor * 3), appSound = ctx.currentTime < outUntil && !store.get('headphones', false) && !(game.on && game.mode === 'run');
+  lastClarity = p ? p.clarity : 0; micQuiet = !loud; micBusy = appSound;
+  lastPitch = p && p.clarity > 0.6 && loud && !appSound ? Core.noteOf(p.freq) : null; lastMidiF = lastPitch ? Core.midiOf(p.freq) : null;
   const wantChord = panel === 'hoeren' || panel === 'radio' || (panel === 'play' && game.ev[game.i] && game.ev[game.i].kind === 'chord') || (panel === 'ueben' && ['pfad', 'mit', 'wechsel'].includes(learnMode));
   if (wantChord) { const c = Core.chroma(x.subarray(x.length - 8192), sr), r = c && level > 0.003 && c.notes.length >= 2 ? Core.detectChord(c) : null; /* chords confuse the single-note detector, so gate on loudness */ lastChord = r && r.best.score > 0.75 ? r.best.name : null; lastC = c; if (panel === 'hoeren') showChord(r, c); if (panel === 'radio') radioTick(c, r); }
   if (panel === 'hoeren') showNote(p);
@@ -1826,6 +1848,8 @@ function followShow() {
     markPracticed(); if (follow.onDone) { follow.onDone(); follow.onDone = null; } return;
   }
   const p = follow.seq[i]; $('followNext').classList.remove('ok-flash');
+  $('followMini').innerHTML = follow.hide ? '' : fretboard([], null, null, [], [{ s: p.s, f: p.f, main: true }], { orient: 'h', lo: Math.max(0, p.f - 2), hi: Math.max(4, p.f + 2), mini: true });
+  $('followMic').hidden = running;
   const tk = follow.tech[i] && follow.tech[i].t;
   $('followNext').textContent = follow.hide ? `Ton ${i + 1}: hör hin und such ihn${i ? ' (letzter: ' + noteLabel(follow.seq[i - 1].midi) + ')' : ''}` : `${STR_NAMES[p.s]}-Saite, ${p.f === 0 ? 'leer' : 'Bund ' + p.f} (${noteLabel(p.midi)})${tk ? ' · ' + G.TECH_NAMES[tk] : ''}`;
   if (follow.board) follow.board(p);
@@ -1842,12 +1866,16 @@ function followHit() {
 function followTick(level) {
   if (follow.i >= follow.seq.length) return;
   const t = follow.seq[follow.i], n = lastPitch;
-  if (!(performance.now() < follow.msgUntil)) $('followHeard').textContent = 'Ich höre: ' + (n ? noteLabel(n.midi) : '–'); // keep a ✗ message readable
+  if (!(performance.now() < follow.msgUntil)) { // live feedback: what I hear and how close it is
+    const d = n ? [0, 12, -12].map(o => lastMidiF + o - t.midi).sort((a, b) => Math.abs(a) - Math.abs(b))[0] : null;
+    $('followHeard').textContent = micBusy ? 'Ich warte, bis der Ton aus dem Lautsprecher vorbei ist …' : !n ? (micQuiet ? 'Spiel den Ton – ich höre gerade nichts' : 'Ich höre etwas, aber keinen klaren Ton') :
+      Math.abs(d) < 0.6 ? `✓ ${noteLabel(n.midi)} – genau richtig, halten …` : `Ich höre ${noteLabel(n.midi)} · ${d < 0 ? 'zu tief, ' + (Math.abs(d) > 2.5 ? 'viel höher' : 'etwas höher') + ' ↑' : 'zu hoch, ' + (d > 2.5 ? 'viel tiefer' : 'etwas tiefer') + ' ↓'}`;
+    $('followDot').className = 'hdot ' + (micBusy ? 'busy' : !n ? '' : Math.abs(d) < 0.6 ? 'ok' : 'off'); }
   if (follow.needRelease) { // a repeated note counts only after silence or a fresh attack
     follow.silent = n ? 0 : follow.silent + 1; follow.minRms = Math.min(follow.minRms, level);
     if (follow.silent >= 3 || level > follow.minRms * 1.8 + 0.002 || (n && n.midi !== t.midi)) follow.needRelease = false; else return;
   }
-  const ok = lastMidiF != null && [0, 12, -12].some(o => Math.abs(lastMidiF + o - t.midi) < 0.6); // octave slips and slightly off singing still count
+  const ok = lastMidiF != null && lastClarity > 0.72 && [0, 12, -12].some(o => Math.abs(lastMidiF + o - t.midi) < 0.6); // a clear tone; octave slips and slightly off singing still count
   follow.stable = ok ? follow.stable + 1 : 0;
   follow.wrong = n && !ok ? follow.wrong + 1 : 0;
   if (ok) follow.lastWrong = null;
@@ -1856,12 +1884,14 @@ function followTick(level) {
     $('followHeard').textContent = `✗ ${noteLabel(n.midi)} ist falsch, gesucht ist ${noteLabel(t.midi)} · ${follow.errors} Fehler`;
     const el = $('fc' + follow.i); if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); }
   }
-  if (follow.stable >= 4) followHit();
+  if (follow.stable >= 5) followHit();
 }
 const ideaFollow = () => { const a = analyzeIdea(); follow.key = null; follow.board = null; follow.restart = null; followStart(a.tab, a.tech); };
 $('followBtn').onclick = ideaFollow;
 $('followRestart').onclick = () => follow.restart ? follow.restart() : ideaFollow();
 $('followClose').onclick = () => { follow.on = false; $('followCard').hidden = true; };
+$('followMic').onclick = () => { $('micBtn').click(); setTimeout(() => $('followMic').hidden = running, 800); };
+$('hpBox').checked = store.get('headphones', false); $('hpBox').onchange = () => store.set('headphones', $('hpBox').checked);
 $('followSkip').onclick = () => follow.i < follow.seq.length && followHit();
 $('followHear').onclick = () => { const p = follow.seq[follow.i]; if (p) pluck(p.midi, audio().currentTime + 0.05); };
 
@@ -2181,20 +2211,47 @@ $('scRoot').innerHTML = Core.NAMES.map((n, i) => `<option value="${i}" ${i === 9
 $('scType').innerHTML = '<optgroup label="Tonleitern">' + G.SCALES.map(([n], i) => `<option value="s${i}" ${i === 5 ? 'selected' : ''}>${n}</option>`).join('') + '</optgroup><optgroup label="Arpeggios">' + G.ARPS.map(([n], i) => `<option value="a${i}">Arpeggio ${n}</option>`).join('') + '</optgroup>';
 const scaleSel = () => { const v = $('scType').value, pc = +$('scRoot').value, [nm, iv] = (v[0] === 'a' ? G.ARPS : G.SCALES)[+v.slice(1)], midis = G.scaleNotes(pc, iv, +$('scOct').value, $('scDir').value);
   return { pc, nm, iv, midis, tab: G.tabify(midis.map((m, i) => ({ midi: m, start: i * 0.5, dur: 0.45 })), false) }; };
-function fretboard(pcs, root, target, found = [], marks = []) { // high e on top like a tab, frets 0-12; marks = [{s, f, main}] where you play
-  const W = 600, H = 150, x = f => 24 + f * 44, y = s => 16 + (5 - s) * 24;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none" role="img" aria-label="Griffbrett">`;
-  for (let f = 1; f <= 12; f++) svg += `<line x1="${x(f) - 22}" x2="${x(f) - 22}" y1="12" y2="${y(0) + 4}" stroke="var(--line)" stroke-width="${f === 1 ? 4 : 2}"/>`;
-  [3, 5, 7, 9, 12].forEach(f => svg += `<text x="${x(f)}" y="${H - 2}" text-anchor="middle" font-size="11" fill="var(--muted)">${f}</text>`);
-  for (let s = 0; s < 6; s++) { svg += `<line x1="${x(0)}" x2="${W - 8}" y1="${y(s)}" y2="${y(s)}" stroke="var(--string)" stroke-width="1.5"/><text x="6" y="${y(s) + 4}" font-size="11" fill="var(--muted)">${STR_NAMES[s]}</text>`;
-    for (let f = 0; f <= 12; f++) { const m = G.OPEN[s] + f, pc = m % 12; if (!pcs.includes(pc)) continue;
-      const isT = target && target.s === s && target.f === f;
-      svg += `<circle cx="${x(f)}" cy="${y(s)}" r="9" fill="${found.includes(pc) ? 'var(--good)' : pc === root ? 'var(--accent)' : 'var(--muted)'}" opacity="${pc === root || found.includes(pc) ? 1 : 0.55}"/>` + (isT ? `<circle cx="${x(f)}" cy="${y(s)}" r="13" fill="none" stroke="var(--good)" stroke-width="3"/>` : '');
-      svg += `<text x="${x(f)}" y="${y(s) + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--bg)">${Core.name(pc)}</text>`; } }
-  marks.forEach(mk => { const nm = Core.name(G.OPEN[mk.s] + mk.f);
-    svg += mk.main ? `<circle cx="${x(mk.f)}" cy="${y(mk.s)}" r="11" fill="var(--accent)"/><text x="${x(mk.f)}" y="${y(mk.s) + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bg)">${nm}</text>`
-      : `<circle cx="${x(mk.f)}" cy="${y(mk.s)}" r="10" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 2"/>`; });
-  return svg + '</svg>';
+// the neck: upright on a phone (big, readable), lying down on wider screens; wood, frets, inlays, strings of real thickness
+// pcs: pitch classes to show · root: orange · target {s,f}: pulsing ring · found: pcs shown green · marks [{s,f,main}]: where you play
+// opts: { orient: 'v'|'h', lo, hi (fret range), label: midi => text, legend: false, foundLabel }
+function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
+  const vert = opts.orient ? opts.orient === 'v' : innerWidth < 640, lo = opts.lo ?? 0, hi = opts.hi ?? 12, n = hi - lo + 1;
+  const label = opts.label || (m => Core.name(m)), mini = !!opts.mini;
+  const cs = vert ? 54 : (mini ? 30 : 34), fs = vert ? 48 : (mini ? 46 : 56); // string spacing, fret spacing
+  const padA = 34, padB = vert ? 34 : 30, neckW = 5 * cs + 28, neckL = n * fs;
+  const W = vert ? padA + neckW + 14 : padA + neckL + 14, H = vert ? padB + neckL + 10 : 10 + neckW + (mini ? 16 : 22);
+  // position of string s at fret f (f = lo..hi); fret 0 sits just in front of the nut
+  const P = (s2, f) => { const along = (f - lo) * fs + fs / 2, across = 14 + (vert ? s2 : 5 - s2) * cs; return vert ? [padA + across, padB + along] : [padA + along, 10 + across]; };
+  const line = (a1, b1, a2, b2, st, w, extra = '') => vert ? `<line x1="${padA + b1}" y1="${padB + a1}" x2="${padA + b2}" y2="${padB + a2}" stroke="${st}" stroke-width="${w}" ${extra}/>` : `<line x1="${padA + a1}" y1="${10 + b1}" x2="${padA + a2}" y2="${10 + b2}" stroke="${st}" stroke-width="${w}" ${extra}/>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;margin:0 auto" role="img" aria-label="Griffbrett">`;
+  svg += vert ? `<rect x="${padA}" y="${padB}" width="${neckW}" height="${neckL}" rx="8" fill="url(#fbWood)"/>` : `<rect x="${padA}" y="10" width="${neckL}" height="${neckW}" rx="8" fill="url(#fbWood)"/>`;
+  svg += `<defs><linearGradient id="fbWood" x1="0" y1="0" x2="${vert ? 1 : 0}" y2="${vert ? 0 : 1}"><stop offset="0" stop-color="#3b2a1e"/><stop offset=".5" stop-color="#4a3424"/><stop offset="1" stop-color="#36261b"/></linearGradient></defs>`;
+  for (let f = lo; f <= hi; f++) { // inlays and frets
+    const mid = (f - lo) * fs + fs / 2;
+    if ([3, 5, 7, 9, 15, 17].includes(f)) svg += vert ? `<circle cx="${padA + neckW / 2}" cy="${padB + mid}" r="6" fill="#e9dcc6" opacity=".35"/>` : `<circle cx="${padA + mid}" cy="${10 + neckW / 2}" r="6" fill="#e9dcc6" opacity=".35"/>`;
+    if (f === 12) [1.5, 3.5].forEach(k => svg += vert ? `<circle cx="${padA + 14 + k * cs}" cy="${padB + mid}" r="6" fill="#e9dcc6" opacity=".35"/>` : `<circle cx="${padA + mid}" cy="${10 + 14 + k * cs}" r="6" fill="#e9dcc6" opacity=".35"/>`);
+    const edge = (f - lo + 1) * fs; if (f < hi || true) svg += line(edge, 4, edge, neckW - 4, f === 0 ? '#efe6d3' : '#b9b2a6', f === 0 ? 7 : 2.5);
+    const [nx, ny] = vert ? [padA - 8, padB + mid + 4] : [padA + mid, H - 4];
+    svg += `<text x="${nx}" y="${ny}" text-anchor="${vert ? 'end' : 'middle'}" font-size="${mini ? 10 : 12}" font-weight="${[3, 5, 7, 9, 12].includes(f) ? 800 : 400}" fill="var(--muted)">${f}</text>`;
+  }
+  for (let s2 = 0; s2 < 6; s2++) { // strings: thick bass, thin treble
+    const across = 14 + (vert ? s2 : 5 - s2) * cs; svg += line(2, across, neckL - 2, across, s2 < 3 ? '#c9a66b' : '#d9d9d9', 3.2 - s2 * 0.42);
+    const lx = vert ? padA + across : padA - 10, ly = vert ? padB - 10 : 10 + across + 4;
+    svg += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${mini ? 11 : 13}" font-weight="700" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
+  }
+  const r = vert ? 17 : (mini ? 12 : 14), dot = (s2, f, fill, txt, txtCol, ring) => { const [x, y] = P(s2, f);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#00000033" stroke-width="1"/>` + (txt !== '' ? `<text x="${x}" y="${y + (vert ? 5 : 4.5)}" text-anchor="middle" font-size="${vert ? 13 : 12}" font-weight="800" fill="${txtCol}">${txt}</text>` : '') +
+      (ring ? `<circle class="fbpulse" cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#3ddc97" stroke-width="4"/>` : ''); };
+  for (let s2 = 0; s2 < 6; s2++) for (let f = lo; f <= hi; f++) { const m = G.OPEN[s2] + f, pc = m % 12; if (!pcs.includes(pc)) continue;
+    const isT = target && target.s === s2 && target.f === f, isF = found.includes(pc), isR = pc === root;
+    svg += dot(s2, f, isF ? '#3aa676' : isR ? '#e8a33d' : '#f4ede2', label(m), isF || isR ? '#fff' : '#3b2a1e', isT); }
+  marks.forEach(mk => { if (mk.f < lo || mk.f > hi) return; const m = G.OPEN[mk.s] + mk.f, [x, y] = P(mk.s, mk.f);
+    svg += mk.main ? dot(mk.s, mk.f, '#e8a33d', label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
+  svg += '</svg>';
+  if (opts.legend === false || mini || (!pcs.length && !marks.length)) return svg;
+  const leg = pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])]
+    : [['#e8a33d', 'hier gespielt'], ...(marks.some(m => !m.main) ? [['none', 'gleicher Ton woanders', true]] : [])];
+  return svg + '<div class="fblegend">' + leg.map(([c, t, ring]) => `<span><i style="${ring ? `border:3px solid ${c === 'none' ? '#e8a33d' : c};background:none` : `background:${c}`}"></i>${t}</span>`).join('') + '</div>';
 }
 function scaleShow(target) {
   const { pc, nm, iv, midis } = scaleSel(), pcs = iv.map(i => (pc + i) % 12);
@@ -2390,7 +2447,7 @@ function jamShow(chord) {
   const st = JAM_STYLES[$('jmStyle').value], k = +$('jmKey').value, [snm, iv] = G.SCALES[st.scale], pcs = iv.map(i => (k + i) % 12);
   $('jmScaleT').textContent = `Spiel dazu: ${Core.name(k)} ${snm}`;
   $('jmScaleInfo').textContent = `Töne: ${pcs.map(Core.name).join(' ')} · Alternative: ${st.alt}`;
-  $('jmBoard').innerHTML = fretboard(pcs, k, null, chord ? chordPcs(chord) : []);
+  $('jmBoard').innerHTML = fretboard(pcs, k, null, chord ? chordPcs(chord) : [], [], { foundLabel: 'Ton des Akkords, der gerade läuft' });
   if (!jam.on) $('jmProg').innerHTML = jamProg().map((c, i) => `<span class="c" id="jp${i}">${c.name}</span>`).join('');
   const pr = jam.on ? jam.prog : jamProg(); $('jmDg').innerHTML = pr.map(c => diagram(c.name).replace('class="dg ', `class="dg${chord && c === chord ? ' now' : ''} `)).join('');
   jam.pcs = pcs;
@@ -3410,16 +3467,9 @@ function nzSeq() {
   return m.midis.map(x => { const rel = x - 60, o = Math.floor(rel / 12), d = MAJ_DEG[((rel % 12) + 12) % 12]; return { d, o, midi: base + rel }; });
 }
 const nzLabel = n => n.d + (n.o < 0 ? '↓' : n.o > 0 ? '↑' : '');
-function nzBoard(target) { // like the fretboard, but every scale tone shows its number
-  const { pc, q } = ghKey(), iv = $('nzSel').value[0] === 'm' ? KEYS.maj.iv : KEYS[q].iv, W = 600, H = 150, x = f => 24 + f * 44, y = s => 16 + (5 - s) * 24;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none" role="img" aria-label="Griffbrett mit Stufen-Nummern">`;
-  for (let f = 1; f <= 12; f++) svg += `<line x1="${x(f) - 22}" x2="${x(f) - 22}" y1="12" y2="${y(0) + 4}" stroke="var(--line)" stroke-width="${f === 1 ? 4 : 2}"/>`;
-  [3, 5, 7, 9, 12].forEach(f => svg += `<text x="${x(f)}" y="${H - 2}" text-anchor="middle" font-size="11" fill="var(--muted)">${f}</text>`);
-  for (let s2 = 0; s2 < 6; s2++) { svg += `<line x1="${x(0)}" x2="${W - 8}" y1="${y(s2)}" y2="${y(s2)}" stroke="var(--string)" stroke-width="1.5"/><text x="6" y="${y(s2) + 4}" font-size="11" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
-    for (let f = 0; f <= 12; f++) { const rel = ((G.OPEN[s2] + f - pc) % 12 + 12) % 12, k = iv.indexOf(rel); if (k < 0) continue; const isT = target && target.s === s2 && target.f === f;
-      svg += `<circle cx="${x(f)}" cy="${y(s2)}" r="10" fill="${k === 0 ? 'var(--accent)' : 'var(--muted)'}" opacity="${k === 0 || isT ? 1 : 0.6}"/>` + (isT ? `<circle cx="${x(f)}" cy="${y(s2)}" r="14" fill="none" stroke="var(--good)" stroke-width="3"/>` : '') +
-        `<text x="${x(f)}" y="${y(s2) + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)">${k + 1}</text>`; } }
-  $('nzBoard').innerHTML = svg + '</svg>';
+function nzBoard(target) { // the shared neck, every scale tone labelled with its number
+  const { pc, q } = ghKey(), iv = $('nzSel').value[0] === 'm' ? KEYS.maj.iv : KEYS[q].iv;
+  $('nzBoard').innerHTML = fretboard(iv.map(x => (pc + x) % 12), pc, target, [], [], { label: m => iv.indexOf(((m - pc) % 12 + 12) % 12) + 1 });
 }
 function nzShow(cur = -1) {
   const seq = nzSeq(), v = $('nzSel').value, { pc, q } = ghKey(), m = v[0] === 'm' && MELODIES[+v.slice(1)];
