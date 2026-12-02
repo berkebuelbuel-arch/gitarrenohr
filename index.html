@@ -287,6 +287,17 @@ html,body{overflow-x:clip}
 #mitNow{font-size:clamp(4rem,20vw,8rem)}
 #ksNums,#nzNums{gap:4px}
 #ksNums span,#nzNums span{font-size:1.1rem;min-width:1.5ch;padding:2px 7px;border-width:2px}
+.ksmore{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.ksmore summary{cursor:pointer;font-weight:700}
+.ksnow{display:flex;gap:16px;align-items:center;background:var(--bg);border:2px solid #16b364;border-radius:16px;padding:12px 16px}
+.ksbig{display:flex;flex-direction:column;align-items:center;min-width:92px}
+.ksbig b{font-family:var(--f-display);font-size:4.2rem;line-height:1;color:#16b364}
+.kswhere{font-size:1.15rem;line-height:1.35}
+.ksnow.ear .kswhere{visibility:hidden}
+.ksbtns .btn.big{flex:1}
+.kstitle{font-size:1rem;margin-top:6px}
+#ksNums{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+#ksNums span.cur{background:#16b364;color:#fff;border-color:#16b364;transform:scale(1.15)}
 </style>
 
 <div class="wrap">
@@ -597,13 +608,16 @@ html,body{overflow-x:clip}
     </div>
     <div id="kmSong" hidden>
       <div class="card">
-        <div class="row"><label>Lied <select id="ksSong"></select></label><label>Grundton <select id="ksRoot"></select></label><label>Version <select id="ksQ"><option value="maj">Dur (wie das Original)</option><option value="min">Moll (gleiche Zahlen, traurig)</option></select></label></div>
-        <div class="row"><label>Position am Hals <select id="ksPos"></select></label></div>
-        <h2 id="ksTitle">–</h2>
+        <div class="row"><label>Lied <select id="ksSong"></select></label></div>
+        <details class="ksmore"><summary id="ksSum">⚙️ Tonart & Stelle am Hals</summary>
+          <div class="row"><label>Grundton <select id="ksRoot"></select></label><label>Version <select id="ksQ"><option value="maj">Dur (wie das Original)</option><option value="min">Moll (gleiche Zahlen, traurig)</option></select></label><label>Stelle am Hals <select id="ksPos"></select></label></div>
+        </details>
+        <div class="ksnow" id="ksNow"><div class="ksbig"><span class="sub" id="ksNowL">Start</span><b id="ksNowD">1</b></div><div><div class="kswhere" id="ksWhere">–</div><div class="sub">Danach: <span id="ksNext">–</span></div></div></div>
+        <div class="row ksbtns" id="ksHost"><button class="btn big" id="ksHear">▶ Anhören</button><button class="btn big" id="ksGo">🎸 Nachspielen</button><button class="btn ghost" id="ksEar">👂 Nach Gehör</button></div>
+        <div class="bigneck" id="ksBoard"></div>
+        <h2 id="ksTitle" class="kstitle">–</h2>
         <div class="nzrow" id="ksNums"></div>
         <div class="sub" id="ksInfo"></div>
-        <div class="bigneck" id="ksBoard"></div>
-        <div class="row" id="ksHost"><button class="btn ghost" id="ksHear">▶ Anhören</button><button class="btn" id="ksGo">🎸 Nachspielen</button><button class="btn ghost" id="ksEar">👂 Nach Gehör</button></div>
         <p class="note">Die Zahlen sind die Stufen der Tonleiter: 1 = Grundton. Dieselben Zahlen passen in jeder Tonart und an jeder Stelle am Hals. In Moll klingt dasselbe Lied plötzlich traurig, weil die 3, 6 und 7 einen Bund tiefer liegen.</p>
       </div>
     </div>
@@ -2290,16 +2304,18 @@ function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
     svg += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${mini ? 11 : 13}" font-weight="700" fill="var(--muted)">${STR_NAMES[s2]}</text>`;
   }
   const r = vert ? 17 : (mini ? 12 : 14), dot = (s2, f, fill, txt, txtCol, ring) => { const [x, y] = P(s2, f);
-    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#00000033" stroke-width="1"/>` + (txt !== '' ? `<text x="${x}" y="${y + (vert ? 5 : 4.5)}" text-anchor="middle" font-size="${vert ? 13 : 12}" font-weight="800" fill="${txtCol}">${txt}</text>` : '') +
-      (ring ? `<circle class="fbpulse" cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="#3ddc97" stroke-width="4"/>` : ''); };
+    if (ring) return `<circle class="fbpulse" cx="${x}" cy="${y}" r="${r + 10}" fill="none" stroke="#2ee88a" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r + 4}" fill="#16b364" stroke="#fff" stroke-width="3"/>` +
+      `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${vert ? 17 : 15}" font-weight="900" fill="#fff">${txt}</text>`; // the note to play now: big and green
+    return `<g opacity="${target ? 0.38 : 1}"><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#00000033" stroke-width="1"/>` + (txt !== '' ? `<text x="${x}" y="${y + (vert ? 5 : 4.5)}" text-anchor="middle" font-size="${vert ? 13 : 12}" font-weight="800" fill="${txtCol}">${txt}</text>` : '') + '</g>'; };
   for (let s2 = 0; s2 < 6; s2++) for (let f = lo; f <= hi; f++) { const m = G.OPEN[s2] + f, pc = m % 12; if (!pcs.includes(pc)) continue;
     const isT = target && target.s === s2 && target.f === f, isF = found.includes(pc), isR = pc === root;
-    svg += dot(s2, f, isF ? '#3aa676' : isR ? '#e8a33d' : '#f4ede2', label(m), isF || isR ? '#fff' : '#3b2a1e', isT); }
+    if (!isT) svg += dot(s2, f, isF ? '#3aa676' : isR ? '#e8a33d' : '#f4ede2', label(m), isF || isR ? '#fff' : '#3b2a1e', false); }
+  if (target && target.f >= lo && target.f <= hi && pcs.includes((G.OPEN[target.s] + target.f) % 12)) svg += dot(target.s, target.f, '', label(G.OPEN[target.s] + target.f), '#fff', true); // drawn last, on top
   marks.forEach(mk => { if (mk.f < lo || mk.f > hi) return; const m = G.OPEN[mk.s] + mk.f, [x, y] = P(mk.s, mk.f);
-    svg += mk.box ? dot(mk.s, mk.f, mk.root ? '#e8a33d' : '#f4ede2', mk.lab ?? label(m), mk.root ? '#fff' : '#3b2a1e', target && target.s === mk.s && target.f === mk.f) : mk.main ? dot(mk.s, mk.f, '#e8a33d', mk.lab ?? label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
+    svg += mk.box ? dot(mk.s, mk.f, mk.root ? '#e8a33d' : '#f4ede2', mk.lab ?? label(m), mk.root ? '#fff' : '#3b2a1e', !!(target && target.s === mk.s && target.f === mk.f)) : mk.main ? dot(mk.s, mk.f, '#e8a33d', mk.lab ?? label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
   svg += '</svg>';
   if (opts.legend === false || mini || (!pcs.length && !marks.length)) return svg;
-  const leg = marks.some(m => m.box) ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])] : pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])]
+  const leg = marks.some(m => m.box) ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(target ? [['#16b364', 'jetzt spielen']] : [])] : pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#16b364', 'jetzt spielen']] : [])]
     : [['#e8a33d', 'hier gespielt'], ...(marks.some(m => !m.main) ? [['none', 'gleicher Ton woanders', true]] : [])];
   return svg + '<div class="fblegend">' + leg.map(([c, t, ring]) => `<span><i style="${ring ? `border:3px solid ${c === 'none' ? '#e8a33d' : c};background:none` : `background:${c}`}"></i>${t}</span>`).join('') + '</div>';
 }
@@ -3895,16 +3911,23 @@ function ksShow(cur = -1, target = null) {
     const prev = $('ksPos').value; $('ksPos').innerHTML = fits.map(x => `<option value="${x.w}">ab Bund ${x.w}${x.w === 0 ? ' (mit leeren Saiten)' : ''}</option>`).join('');
     if (fits.some(x => String(x.w) === prev)) $('ksPos').value = prev; }
   const w = +$('ksPos').value, fit = ksFit(mi, pc, q, w); if (!fit) return;
-  $('ksTitle').textContent = `${MELODIES[mi].t} in ${Core.name(pc)}-${q === 'maj' ? 'Dur' : 'Moll'}, ab Bund ${w}`;
+  $('ksTitle').textContent = `${MELODIES[mi].t}: alle Zahlen`; $('ksSum').textContent = `⚙️ ${Core.name(pc)}-${q === 'maj' ? 'Dur' : 'Moll'} · ab Bund ${w} (ändern)`;
+  const k = Math.max(0, cur), nt = fit.notes[k], tp = fit.tab[k], lbl = n => n.d + (n.oc < 0 ? '↓' : n.oc > 0 ? '↑' : '');
+  $('ksNowL').textContent = cur < 0 ? 'Erster Ton' : `Ton ${cur + 1} von ${fit.notes.length}`; $('ksNowD').textContent = lbl(nt);
+  $('ksWhere').innerHTML = `<b>${STR_LONG[tp.s].replace(' (dickste)', '').replace(' (dünnste)', '')}</b><br>${tp.f ? `<b>Bund ${tp.f}</b> · ${FINGER[Math.min(4, Math.max(1, tp.f - Math.max(1, w) + 1))] || ''}` : '<b>leer</b> (nicht greifen)'}`;
+  $('ksNext').textContent = fit.notes.slice(k + 1, k + 6).map(lbl).join('  ') || '– Ende –';
+  const ear = $('ksNow').classList.contains('ear'); if (cur >= 0 && !target && !ear) target = tp; // by ear: never show where
   $('ksNums').innerHTML = fit.notes.map((n, i) => `<span class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${n.d}${n.oc < 0 ? '↓' : n.oc > 0 ? '↑' : ''}</span>`).join('');
   $('ksInfo').textContent = 'Die Zahlen heißen hier: ' + iv.map((x, i) => `${i + 1} = ${Core.name(pc + x)}`).join(' · ');
-  $('ksBoard').innerHTML = fretboard(iv.map(x => (pc + x) % 12), pc, target, [], [], { lo: Math.max(0, w - 1), hi: w + 5, label: m => degOf(m, pc, iv) });
+  $('ksBoard').innerHTML = fretboard(iv.map(x => (pc + x) % 12), pc, ear ? null : target === null && cur < 0 ? tp : target, [], [], { lo: Math.max(0, w - 1), hi: w + 5, label: m => degOf(m, pc, iv) });
+  const el = $('ksNums').children[k]; if (el && cur >= 0) hScroll(el);
   ksShow.fit = fit;
 }
 ['ksSong', 'ksRoot', 'ksQ'].forEach(id => $(id).onchange = () => ksShow()); $('ksPos').onchange = () => ksShow(-1);
-$('ksHear').onclick = () => { ksShow(); const f = ksShow.fit, m = MELODIES[+$('ksSong').value]; if (!f) return; stopAll(); const e = 30 / m.bpm, t0 = audio().currentTime + 0.1; let p = 0;
+$('ksHear').onclick = () => { $('ksNow').classList.remove('ear'); ksShow(); const f = ksShow.fit, m = MELODIES[+$('ksSong').value]; if (!f) return; stopAll(); const e = 30 / m.bpm, t0 = audio().currentTime + 0.1; let p = 0;
   f.notes.forEach((n, i) => { pluck(n.midi, t0 + p * e, 0.9); const at = p; setTimeout(() => ksShow(i, f.tab[i]), Math.max(0, (t0 + at * e - ctx.currentTime) * 1000)); p += m.lens[i]; }); setTimeout(() => ksShow(), (p * e + 0.4) * 1000); };
 function ksFollow(ear) { ksShow(); const f = ksShow.fit; if (!f) return; follow.key = `ks.${$('ksSong').value}.${$('ksRoot').value}.${$('ksQ').value}.${$('ksPos').value}`; follow.restart = () => ksFollow(ear);
+  $('ksNow').classList.toggle('ear', ear);
   follow.board = p => { ksShow(follow.i, ear ? null : p); if (!ear) $('followNext').textContent = `Spiel die ${f.notes[follow.i].d} (${STR_NAMES[p.s]}-Saite, ${p.f ? 'Bund ' + p.f : 'leer'})`; else $('followNext').textContent = `Ton ${follow.i + 1}: hör hin und such ihn`; };
   followStart(f.tab, [], $('ksHost'), ear); }
 $('ksGo').onclick = () => ksFollow(false);
