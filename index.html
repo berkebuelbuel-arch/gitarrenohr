@@ -159,6 +159,47 @@ button.c{cursor:pointer;color:var(--fg);font:inherit;font-family:var(--f-display
 .bad-flash{color:var(--warn)}
 @keyframes hit{from{transform:scale(1.25)}to{transform:scale(1)}}
 [hidden]{display:none!important}
+/* app frame: slim top bar, content, bottom tab bar */
+.topbar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:25;background:var(--bg);padding:8px 0;margin:-8px 0 0}
+.topbar h1{font-size:1.25rem;margin:0;flex:1;white-space:nowrap}
+.topbar .xp{padding:5px 10px;font-size:.8rem}
+.topbar #micBtn{white-space:nowrap}
+.filebar{display:flex;gap:8px;flex-wrap:wrap}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.nv{border:0;background:none;border-radius:12px;padding:4px 2px;font-weight:700;cursor:pointer;color:var(--muted);font-size:.78rem;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nv span{font-size:1.35rem;line-height:1.1}
+.nv[aria-selected="true"]{color:var(--fg);background:var(--bg);box-shadow:none}
+.wrap{padding-bottom:96px!important}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;border-bottom:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--surface)}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pintro{margin:-4px 0 0;color:var(--muted);font-size:.95rem}
+.lessonbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:2px solid var(--good);border-radius:14px;padding:10px 12px}
+.lessonbar b{display:block;font-family:var(--f-display);font-size:1.05rem}
+.lessonbar #lbGoal{display:block;font-size:.9rem}
+.hero .hmstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.hmstats b{display:block;font-family:var(--f-display);font-size:1.8rem}
+.hmstats span{font-size:.8rem;color:var(--muted)}
+.pbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--good);transition:width .4s}
+.card.next{border:2px solid var(--accent)}
+.btn.big{font-size:1.1rem;padding:14px 20px;justify-content:center}
+.unit{border-top:1px solid var(--line);padding:10px 0}
+.unit:first-child{border-top:0}
+.unit summary{cursor:pointer;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none}
+.unit summary::-webkit-details-marker{display:none}
+.lesson{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 4px;border-radius:10px;cursor:pointer;color:var(--fg);font:inherit}
+.lesson:hover{background:var(--bg)}
+.lesson .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);flex:none;font-size:.85rem}
+.lesson.done .ic{background:var(--good);border-color:var(--good);color:#fff}
+.lesson.cur .ic{border-color:var(--accent);color:var(--accent)}
+.lesson small{display:block;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tile{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px 10px;text-align:left;cursor:pointer;color:var(--fg);font:inherit}
+.tile b{display:block;font-size:1.5rem}
+.tile span{font-weight:700}
+.tile small{display:block;color:var(--muted);font-size:.8rem}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .xp{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--fg)}
 .xp.pop{animation:pop .5s ease-out}
@@ -210,28 +251,57 @@ html,body{overflow-x:clip}
 .swrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
 .swrow:first-child{border-top:0}
 .swrow code{font-family:var(--f-mono);font-size:1.05rem;letter-spacing:.08em}
+.nav{gap:0}
+.nv{border:0;background:none;box-shadow:none;padding:4px 2px}
+.nv[aria-selected="true"]{background:var(--bg);box-shadow:none;border:0;color:var(--accent)}
+.tabs{border-bottom:0}
+.tab{border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--surface)}
+.tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.topbar h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <div class="wrap">
-  <header>
-    <h1>Gitarrenohr</h1>
+  <header class="topbar">
+    <h1>🎸 Gitarrenohr</h1>
     <button class="xp" id="xpPill" title="Deine Punkte">⭐ Level 1</button>
+    <button class="btn small" id="micBtn">🎤 Mikro starten</button>
+    <button class="btn ghost small" id="saveBtn" hidden>⬇</button>
   </header>
-  <div class="bar">
-    <button class="btn" id="micBtn">🎤 Mikrofon starten</button>
-    <label class="file">🎙️ Mit Handy aufnehmen<input type="file" id="capIn" accept="audio/*" capture></label>
-    <label class="file">📁 Aufnahme laden<input type="file" id="fileIn" accept="audio/*"></label>
-    <button class="btn ghost" id="saveBtn" hidden>App herunterladen</button>
-  </div>
   <div class="lvl" id="level" hidden title="Mikrofon-Pegel"><i id="lvlFill"></i></div>
+  <div class="filebar" id="fileBar"><label class="file">🎙️ Mit Handy aufnehmen<input type="file" id="capIn" accept="audio/*" capture></label><label class="file">📁 Aufnahme laden<input type="file" id="fileIn" accept="audio/*"></label></div>
 
   <nav class="nav" role="tablist" aria-label="Bereiche">
-    <button class="nv" role="tab" data-g="sw">✍️ Songwriter</button>
-    <button class="nv" role="tab" data-g="ueb">🎸 Üben</button>
-    <button class="nv" role="tab" data-g="erk">🎤 Erkennen</button>
-    <button class="nv" role="tab" data-g="mem">💾 Gespeichert</button>
+    <button class="nv" role="tab" data-g="home"><span>🏠</span>Start</button>
+    <button class="nv" role="tab" data-g="ueb"><span>🎸</span>Üben</button>
+    <button class="nv" role="tab" data-g="kreativ"><span>✍️</span>Kreativ</button>
+    <button class="nv" role="tab" data-g="tools"><span>🧰</span>Werkzeuge</button>
   </nav>
   <div class="tabs" id="subTabs" role="tablist"></div>
+  <div class="lessonbar" id="lessonBar" hidden><div><span class="sub" id="lbUnit">Lektion</span><b id="lbTitle">–</b><span id="lbGoal"></span></div><div class="row"><button class="btn small" id="lbDone">✓ Geschafft</button><button class="btn ghost small" id="lbClose" aria-label="Lektion schließen">✕</button></div></div>
+  <p class="pintro" id="pIntro"></p>
+
+  <!-- Home: where am I, what's next -->
+  <section class="panel" id="p-home" hidden>
+    <div class="card hero">
+      <div class="sub" id="hmHello">Willkommen!</div>
+      <div class="hmstats"><div><b id="hmStreak">0</b><span>Tage Serie 🔥</span></div><div><b id="hmToday">0</b><span>Punkte heute</span></div><div><b id="hmDone">0</b><span>Lektionen fertig</span></div></div>
+      <div class="pbar"><i id="hmDay"></i></div><div class="sub" id="hmDayT">Tagesziel: 50 Punkte</div>
+    </div>
+    <div class="card next">
+      <div class="sub">Weiter lernen</div>
+      <div class="mid" id="hmNextT">–</div>
+      <div id="hmNextG"></div>
+      <button class="btn big" id="hmGo">▶ Los geht's</button>
+    </div>
+    <div class="card">
+      <h2>📚 Dein Lernweg</h2>
+      <div id="hmPath"></div>
+    </div>
+    <div class="card">
+      <h2>🎯 Freies Üben</h2>
+      <div class="tiles" id="hmTiles"></div>
+    </div>
+  </section>
   <div class="status" id="status" role="status" hidden></div>
   <div class="toast" id="toast" aria-live="polite" hidden></div>
   <dialog id="gripDlg" aria-labelledby="gripName">
@@ -244,6 +314,7 @@ html,body{overflow-x:clip}
 
   <!-- Idee: melody -> notes, tabs, chords -->
   <section class="panel" id="p-idee" hidden>
+    <div id="fileSlot"></div>
     <div class="welcome"><b>🎤 Du singst eine Idee mit Text?</b> Dann nimm „Lyrics & Akkorde“: Die App schreibt deinen Text auf und sagt dir bei jedem Wort, wann du welchen Akkord spielst.<div class="row"><button class="btn small" id="toLyr">Zu Lyrics & Akkorde</button></div></div>
     <div class="row">
       <button class="btn rec" id="recBtn">● Idee aufnehmen</button>
@@ -434,7 +505,7 @@ html,body{overflow-x:clip}
       <div class="row"><input type="text" id="ytUrl" placeholder="YouTube-Link einfügen" style="flex:1;min-width:200px" inputmode="url" autocomplete="off"><button class="btn" id="ytLoad">Laden</button></div>
       <div class="yt" id="ytBox" hidden></div>
       <div class="row"><button class="btn ghost small" id="ytTab">🖥️ Ton direkt vom Tab holen (Chrome am Computer)</button></div>
-      <p class="note">Das Video läuft hier in der App, die App hört live mit und zeigt Tonart und Akkorde. Am Handy: „🎤 Mikrofon starten“, Lautsprecher laut, keine Kopfhörer. Am Computer in Chrome geht es ohne Mikrofon: „Ton direkt vom Tab holen“, diesen Tab wählen und „Tab-Audio teilen“ anhaken. Heruntergeladen wird nichts.</p>
+      <p class="note">Das Video läuft hier in der App, die App hört live mit und zeigt Tonart und Akkorde. Am Handy: „🎤 Mikro starten“, Lautsprecher laut, keine Kopfhörer. Am Computer in Chrome geht es ohne Mikrofon: „Ton direkt vom Tab holen“, diesen Tab wählen und „Tab-Audio teilen“ anhaken. Heruntergeladen wird nichts.</p>
     </div>
     <p class="note">Geht auch ohne YouTube: Lass ein Lied über einen Lautsprecher laufen (Radio, Handy, Spotify), starte das Mikrofon und spiel mit. Die App erkennt nach einigen Sekunden die Tonart und zeigt live die Akkorde.</p>
     <div class="card center">
@@ -1467,8 +1538,17 @@ const noteLabel = midi => Core.name(midi) + (Math.floor(midi / 12) - 1);
 let panel = 'idee';
 
 // ---------- tabs
-const GROUPS = { sw: [['sw', 'Song schreiben'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band']], ueb: [['play', '🎮 Lied-Modus'], ['gehoer', '👂 Nach Gehör'], ['vier', '🖐 4-Bünde-Methode'], ['strum', 'Strumming'], ['licks', 'Licks'], ['ueben', 'Akkorde & Tonleitern'], ['lieder', 'Lieder']],
-  erk: [['idee', 'Idee → Tabs'], ['hoeren', 'Hören'], ['stimmen', 'Stimmen'], ['song', 'Song zerlegen'], ['radio', 'Radio & YouTube']], mem: [['gespeichert', 'Gespeichert']] };
+const GROUPS = { home: [['home', 'Start']],
+  ueb: [['play', '🎮 Lied-Modus'], ['ueben', 'Akkorde'], ['strum', 'Strumming'], ['lieder', 'Lieder'], ['vier', '4 Bünde'], ['gehoer', 'Nach Gehör'], ['licks', 'Licks']],
+  kreativ: [['sw', 'Songwriter'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band'], ['idee', 'Idee → Tabs']],
+  tools: [['stimmen', 'Stimmen'], ['hoeren', 'Akkord erkennen'], ['radio', 'Radio & YouTube'], ['song', 'Song zerlegen'], ['gespeichert', 'Gespeichert']] };
+// one sentence per page: what it is for
+const PINTRO = { play: 'Töne und Akkorde laufen auf dich zu. Spiel sie, wenn sie die Linie erreichen.', ueben: 'Akkorde greifen lernen, Wechsel üben, Tonleitern und Riffs.', strum: 'Schlagmuster für die rechte Hand: zuhören, ansehen, nachspielen.',
+  lieder: 'Akkordfolgen und Lieder zum Anhören, Mitspielen und Spielen im Lied-Modus.', vier: 'Die Hand bleibt an einer Stelle: alles in 4 Bünden, Schritt für Schritt bis zum Spielen nach Gehör.',
+  gehoer: 'Dur und Moll verstehen, Akkorde einer Tonart, Gehörtraining.', licks: 'Kurze Melodien wie Vokabeln: hören, ansehen, nachspielen.',
+  sw: 'Sing oder spiel dein Lied: Die App findet Akkorde, Muster und spielt mit Band.', lyr: 'Sing mit Text: Die App zeigt, bei welchem Wort du welchen Akkord spielst.', jam: 'Eine Band spielt, du improvisierst dazu.',
+  idee: 'Summ oder spiel eine Melodie: Du bekommst Noten, Tabs und Akkorde.', stimmen: 'Saite anschlagen, Nadel in die Mitte bringen.', hoeren: 'Spiel einen Ton oder Akkord, die App sagt dir, was es ist.',
+  radio: 'Musik oder YouTube laufen lassen: Tonart und Akkorde live sehen.', song: 'Eigene Musikdatei laden: Gesang, Begleitung und Bass trennen, Akkorde sehen.', gespeichert: 'Deine gespeicherten Ideen.', home: '' };
 const groupOf = p => Object.keys(GROUPS).find(g => GROUPS[g].some(([id]) => id === p));
 document.querySelectorAll('.nv').forEach(b => b.onclick = () => showPanel(store.get('last.' + b.dataset.g, GROUPS[b.dataset.g][0][0])));
 $('subTabs').onclick = e => { const b = e.target.closest('.tab'); if (b) showPanel(b.dataset.p); };
@@ -1478,11 +1558,14 @@ function showPanel(p) {
     if (speed.on) { speed.on = false; $('speedCard').hidden = true; } if (typeof game !== 'undefined' && game.on) gameStop(); stopAll();
   }
   panel = p; const g = groupOf(p); store.set('panel', p); store.set('last.' + g, p);
+  $('pIntro').textContent = PINTRO[p] || ''; $('pIntro').hidden = !PINTRO[p]; $('fileBar').hidden = p !== 'idee';
+  if (p === 'home' && typeof homeShow === 'function') homeShow(); window.scrollTo(0, 0); // a new page starts at its top
   document.querySelectorAll('.nv').forEach(x => x.setAttribute('aria-selected', x.dataset.g === g));
   $('subTabs').innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(([id, t]) => `<button class="tab" role="tab" aria-selected="${id === p}" data-p="${id}">${t}</button>`).join('') : '';
   Object.values(GROUPS).flat().forEach(([x]) => $('p-' + x).hidden = x !== p);
   if (p === 'gespeichert') renderIdeas();
   if (p === 'vier' && typeof vwDone === 'function') vwDone();
+  if (p === 'play' && typeof gameDraw === 'function') requestAnimationFrame(gameDraw); // the canvas has no size while hidden
 }
 
 // ---------- audio output: plucked-string synth, strums, clicks
@@ -1615,11 +1698,11 @@ async function listen(stream, label, msg) { // any audio input (microphone or a 
   $('micBtn').textContent = label; $('level').hidden = false; say(msg); loop();
 }
 $('micBtn').onclick = async () => {
-  if (running) { running = false; if (inStream) inStream.getTracks().forEach(t => t.stop()); inStream = null; $('micBtn').textContent = '🎤 Mikrofon starten'; $('level').hidden = true; say('Zuhören gestoppt.'); return; }
+  if (running) { running = false; if (inStream) inStream.getTracks().forEach(t => t.stop()); inStream = null; $('micBtn').textContent = '🎤 Mikro starten'; $('level').hidden = true; say('Zuhören gestoppt.'); return; }
   try {
     audio(); // create + resume inside the tap, or iOS/Safari keeps it silent
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); // voice-call filters cut guitar notes and chords
-    await listen(stream, '■ Mikrofon stoppen', 'Ich höre zu …');
+    await listen(stream, '● Mikro an', 'Ich höre zu …');
   } catch (e) {
     const why = !navigator.mediaDevices ? 'Dieser Browser gibt kein Mikrofon frei. Öffne den Link direkt in Safari oder Chrome, nicht in WhatsApp, Instagram oder der Claude-App. Oder nutze „Mit Handy aufnehmen“.'
       : e.name === 'NotAllowedError' ? 'Mikrofon nicht erlaubt. Erlaube es in den Browser-Einstellungen für diese Seite und lade neu. Oder nutze „Mit Handy aufnehmen“.'
@@ -1727,7 +1810,7 @@ function followStart(seq, tech = [], host = $('ideaCard'), hide = false) {
   $('followTab').innerHTML = '<div class="fcol lab">' + [5, 4, 3, 2, 1, 0].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
     follow.seq.map((p, i) => `<div class="fcol" id="fc${i}">` + [5, 4, 3, 2, 1, 0].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
   $('followCard').hidden = false; followShow();
-  if (!running) say('Tipp auf „🎤 Mikrofon starten“, dann hört die App, was du spielst.', true);
+  if (!running) say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true);
 }
 function followShow() {
   const n = follow.seq.length, i = follow.i;
@@ -1880,7 +1963,7 @@ function newTarget() {
 const xpLevel = x => Math.floor((Math.sqrt(1 + 8 * x / 100) - 1) / 2) + 1, xpFor = l => 50 * (l - 1) * l;
 function xpShow(pulse) {
   const x = store.get('xp', 0), l = xpLevel(x), today = store.get('xpDay', {})[new Date().toISOString().slice(0, 10)] || 0;
-  $('xpPill').textContent = `⭐ Level ${l} · ${x - xpFor(l)}/${xpFor(l + 1) - xpFor(l)}`; $('xpPill').title = `Heute ${today} Punkte`;
+  $('xpPill').textContent = `⭐ ${l}`; $('xpPill').title = `Level ${l}: ${x - xpFor(l)}/${xpFor(l + 1) - xpFor(l)} Punkte bis zum nächsten Level · heute ${today}`;
   if (pulse) { $('xpPill').classList.remove('pop'); void $('xpPill').offsetWidth; $('xpPill').classList.add('pop'); }
 }
 function chime(big) { const a = audio(), t = a.currentTime + 0.02; (big ? [2093, 2637, 3136] : [2093, 2637]).forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.08); g.gain.linearRampToValueAtTime(0.06, t + i * 0.08 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.3); o.connect(g); g.connect(a.destination); o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.32); }); }
@@ -2128,7 +2211,7 @@ $('scFree').onclick = () => {
   if (follow.on) { follow.on = false; $('followCard').hidden = true; }
   const { pc, iv } = scaleSel(); Object.assign(free, { on: true, pcs: iv.map(i => (pc + i) % 12), root: pc, found: new Set(), cur: null, n: 0, counted: false, ok: 0, bad: 0 });
   $('freeCard').hidden = false; $('scFree').textContent = '■ Frei spielen beenden'; $('freeMsg').textContent = 'Spiel einen Ton …'; $('freeMsg').className = 'mid'; freeShow();
-  if (!running) say('Tipp auf „🎤 Mikrofon starten“, dann hört die App, was du spielst.', true);
+  if (!running) say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true);
 };
 function freeShow() {
   $('freeChips').innerHTML = free.pcs.map(pc => `<span class="chip${free.found.has(pc) ? ' on' : ''}">${free.found.has(pc) ? '✓ ' : ''}${Core.name(pc)}</span>`).join('');
@@ -2185,7 +2268,7 @@ function speedStart(seq, lens, tech, key, host) {
   host.after($('speedCard')); $('speedCard').hidden = false;
   $('spdTab').innerHTML = '<div class="fcol lab">' + [5, 4, 3, 2, 1, 0].map(s => `<span>${STR_NAMES[s]}</span>`).join('') + '</div>' +
     seq.map((p, i) => `<div class="fcol" id="sd${i}">` + [5, 4, 3, 2, 1, 0].map(s => p.s === s ? `<span class="n">${G.label(p, tech[i])}</span>` : '<span>–</span>').join('') + '</div>').join('');
-  if (!running) { say('Tipp auf „🎤 Mikrofon starten“, dann hört die App, was du spielst.', true); return; }
+  if (!running) { say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true); return; }
   speedRun();
 }
 function speedRun() {
@@ -2387,7 +2470,7 @@ function earStart(mode) {
   ear.key = song.vocalNotes.length ? Core.detectKey(song.vocalNotes) : null;
   $('earTitle').textContent = mode === 'bass' ? 'Bass zuerst' : 'Melodie heraushören';
   $('earCard').hidden = false; earShow(); earPlay();
-  if (!running) say('Tipp auf „🎤 Mikrofon starten“, dann hört die App, was du spielst.', true);
+  if (!running) say('Tipp auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true);
 }
 function earPlay() { // the passage, with the part you are looking for in front
   ear.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); ear.srcs = [];
@@ -2466,12 +2549,12 @@ function ytShow(id) { $('ytBox').innerHTML = `<iframe src="https://www.youtube-n
 $('ytLoad').onclick = () => {
   const id = ytId($('ytUrl').value); if (!id) { say('Das ist kein YouTube-Link. Kopier ihn in der YouTube-App über „Teilen“ → „Link kopieren“.', true); return; }
   store.set('yt', id); ytShow(id); $('rdReset').click();
-  say(running ? 'Spiel das Video ab, ich höre mit.' : 'Spiel das Video ab und tipp oben auf „🎤 Mikrofon starten“, dann erkenne ich die Akkorde.');
+  say(running ? 'Spiel das Video ab, ich höre mit.' : 'Spiel das Video ab und tipp oben auf „🎤 Mikro starten“, dann erkenne ich die Akkorde.');
 };
 $('ytUrl').onkeydown = e => e.key === 'Enter' && $('ytLoad').click();
 { const id = ytId(String(store.get('yt', ''))); if (id) { $('ytUrl').value = 'https://youtu.be/' + id; ytShow(id); } }
 $('ytTab').onclick = async () => {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { say('Das geht nur in Chrome oder Edge am Computer. Am Handy nimm „🎤 Mikrofon starten“.', true); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { say('Das geht nur in Chrome oder Edge am Computer. Am Handy nimm „🎤 Mikro starten“.', true); return; }
   try {
     audio(); const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include' });
     if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); say('Kein Ton geteilt. Nochmal und dabei „Tab-Audio teilen“ anhaken.', true); return; }
@@ -2588,7 +2671,7 @@ function strumEnd() {
   markPracticed();
 }
 $('stPlay').onclick = () => strumStart('demo');
-$('stGo').onclick = () => { if (!running) { say('Bitte zuerst „🎤 Mikrofon starten“ tippen, dann hört die App deine Schläge.', true); return; } strumStart('test'); };
+$('stGo').onclick = () => { if (!running) { say('Bitte zuerst „🎤 Mikro starten“ tippen, dann hört die App deine Schläge.', true); return; } strumStart('test'); };
 $('stStop').onclick = strumStop;
 strumShow(); stChords($('stProg').value.split(' '));
 
@@ -2647,7 +2730,7 @@ function swCapture() { // the analyser holds the newest samples; append what arr
   if (sw.len > sr * 120) $('swRec').click();
 }
 $('swRec').onclick = () => {
-  if (!running) { say('Bitte zuerst „🎤 Mikrofon starten“ tippen, oder eine Aufnahme laden.', true); return; }
+  if (!running) { say('Bitte zuerst „🎤 Mikro starten“ tippen, oder eine Aufnahme laden.', true); return; }
   if (!sw.rec) { Object.assign(sw, { rec: true, chunks: [], t: ctx.currentTime, len: 0 }); $('swRec').textContent = '■ Fertig, auswerten'; return; }
   sw.rec = false; $('swRec').textContent = '● Lied aufnehmen'; $('swLive').textContent = '';
   const x = new Float32Array(sw.len); let o = 0; sw.chunks.forEach(c => { x.set(c, o); o += c.length; }); sw.chunks = [];
@@ -2855,7 +2938,7 @@ function lySpeechStart() { // browser speech-to-text; optional, many browsers do
   } catch (e) { ly.speechErr = e.message; }
 }
 $('lyRec').onclick = () => {
-  if (!running) { say('Bitte zuerst oben „🎤 Mikrofon starten“ tippen.', true); return; }
+  if (!running) { say('Bitte zuerst oben „🎤 Mikro starten“ tippen.', true); return; }
   if (!ly.rec) { Object.assign(ly, { rec: true, chunks: [], t: ctx.currentTime, len: 0, heard: [], speechErr: null }); lySpeechStart(); $('lyRec').textContent = '■ Fertig'; return; }
   ly.rec = false; $('lyRec').textContent = '● Singen und aufnehmen'; if (ly.speech) try { ly.speech.stop(); } catch (e) {}
   const x = new Float32Array(ly.len); let o = 0; ly.chunks.forEach(c => { x.set(c, o); o += c.length; }); ly.chunks = [];
@@ -2933,7 +3016,7 @@ $('lyDict').onclick = async () => {
   r.onerror = e => say(e.error === 'not-allowed' ? 'Spracherkennung nicht erlaubt. Erlaube das Mikrofon für diese Seite.' : 'Spracherkennung: ' + e.error, true);
   r.onend = () => { ly.dict = null; $('lyDict').textContent = '🗣 Text einsprechen'; $('lyText').value = lines.join('\n') || $('lyText').value;
     $('lyDictInfo').textContent = lines.length ? `${lines.length} Zeilen übernommen. Prüf sie kurz.` : 'Nichts verstanden. Nochmal, etwas lauter und deutlicher.';
-    if (ly.res) lyRender(); if (wasOn) say('Text übernommen. Zum Weitersingen oben wieder „🎤 Mikrofon starten“ tippen.'); };
+    if (ly.res) lyRender(); if (wasOn) say('Text übernommen. Zum Weitersingen oben wieder „🎤 Mikro starten“ tippen.'); };
   try { r.start(); $('lyDict').textContent = '■ Fertig'; $('lyDictInfo').textContent = 'Sprich jetzt deinen Text, Satz für Satz.'; } catch (e) { ly.dict = null; say('Spracherkennung startet nicht: ' + e.message, true); }
 };
 // saved sheets: text + notes in localStorage (small), the recording in IndexedDB next to the songwriter takes
@@ -3067,7 +3150,7 @@ function gameStart(mode) {
   game.sched = game.t0; game.schedBeat = -4;
   if (m !== 'wait') game.timer = setInterval(gameSchedule, 25);
   if (m === 'run' && ($('gmGtr').checked || $('gmBack').checked)) micAec(true); // the playback must not count as your playing
-  if (!running && m !== 'demo') say('Tipp oben auf „🎤 Mikrofon starten“, dann hört die App, was du spielst.', true);
+  if (!running && m !== 'demo') say('Tipp oben auf „🎤 Mikro starten“, dann hört die App, was du spielst.', true);
   $('gmStart').textContent = '■ Neu starten'; $('gmFb').textContent = m === 'demo' ? '👂 Hör zu und schau mit …' : 'Los geht’s …'; $('gmFb').className = 'mid'; gameNext(); gameStats();
   game.raf = requestAnimationFrame(gameFrame);
 }
@@ -3198,7 +3281,7 @@ let aecOn = false;
 async function micAec(on) {
   if (!running || !inStream || inStream.getVideoTracks().length || aecOn === on) return; aecOn = on;
   try { const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: on, noiseSuppression: false, autoGainControl: false } });
-    await listen(stream, '■ Mikrofon stoppen', on ? 'Playback läuft, ich höre nur dich.' : 'Ich höre zu …'); } catch (e) { aecOn = !on; }
+    await listen(stream, '● Mikro an', on ? 'Playback läuft, ich höre nur dich.' : 'Ich höre zu …'); } catch (e) { aecOn = !on; }
 }
 $('gmStart').onclick = () => gameStart();
 $('gmStop').onclick = () => { gameStop(); stopAll(); $('gmFb').textContent = 'Gestoppt.'; $('gmFb').className = 'mid'; };
@@ -3281,7 +3364,7 @@ function ghAsk() {
     const tab = G.tabify(q.midis.map((m, i) => ({ midi: m, start: i, dur: 1 })), true);
     follow.key = 'gehoer.mel'; follow.board = null; follow.restart = ghNew; followStart(tab, [], $('ghAns'), true);
     $('ghShowSol').onclick = () => $('followCard').classList.remove('hideTab');
-    if (!running) say('Tipp oben auf „🎤 Mikrofon starten“, dann hört die App, ob du richtig spielst.', true); return; }
+    if (!running) say('Tipp oben auf „🎤 Mikro starten“, dann hört die App, ob du richtig spielst.', true); return; }
   const names = q.mode === 'mm' ? {} : Object.fromEntries((q.pool || ghPool(q.pc, q.kq)).map(c => [c.rom, c.name]));
   $('ghAns').innerHTML = q.opts.map(o => `<button class="btn ghost" data-ans="${o}">${o}${names[o] ? ` <span class="sub">(${names[o]})</span>` : ''}</button>`).join('');
 }
@@ -3407,7 +3490,7 @@ function shNew() {
 function shAsk() {
   $('shAns').innerHTML = ''; $('shText').className = 'mid center';
   if (sh.stage === 'mm') { $('shText').textContent = 'Klingt die Melodie nach Dur oder Moll?'; $('shHint').textContent = 'Dur = hell und fröhlich, Moll = dunkel und traurig.'; $('shAns').innerHTML = ['Dur', 'Moll'].map(x => `<button class="btn ghost" data-sh="${x}">${x}</button>`).join(''); return; }
-  if (sh.stage === 'root') { $('shText').textContent = `${sh.q === 'maj' ? 'Dur' : 'Moll'}! Jetzt finde den Grundton.`; $('shHint').textContent = 'Spiel einzelne Töne auf der tiefen E- oder A-Saite, bis einer nach „Zuhause“ klingt (so endet die Melodie). Ich sage dir „höher“ oder „tiefer“.' + (running ? '' : ' Erst oben „🎤 Mikrofon starten“!'); }
+  if (sh.stage === 'root') { $('shText').textContent = `${sh.q === 'maj' ? 'Dur' : 'Moll'}! Jetzt finde den Grundton.`; $('shHint').textContent = 'Spiel einzelne Töne auf der tiefen E- oder A-Saite, bis einer nach „Zuhause“ klingt (so endet die Melodie). Ich sage dir „höher“ oder „tiefer“.' + (running ? '' : ' Erst oben „🎤 Mikro starten“!'); }
 }
 function shPlay() { // home chord, then the melody
   stopAll(); const t = audio().currentTime + 0.1, chord = G.voicing(G.chordShape(Core.name(sh.root) + (sh.q === 'maj' ? '' : 'm')) || []);
@@ -3555,9 +3638,83 @@ $('vwEar').onclick = () => { const t = vwMelTab(vwW(), +$('vwMel').value), m = M
   $('followNext').textContent = '👂 Hör zu … gleich bist du dran'; setTimeout(() => follow.on && follow.board && follow.board(follow.seq[follow.i]), ms); };
 vwShow();
 
+// ---------- learning path: short lessons in a fixed order, each opens the right page with the right settings
+const sIdx = t => SONGS.findIndex(x => x.t.startsWith(t)), stIdx = t => G.STRUMS.findIndex(x => x.t === t);
+function ensureProg(v) { if (![...$('stProg').options].some(o => o.value === v)) $('stProg').insertAdjacentHTML('afterbegin', `<option>${v}</option>`); $('stProg').value = v; }
+function setMode(m) { $('learnMode').value = m; $('learnMode').onchange({ target: $('learnMode') }); }
+const UNITS = [
+  { t: '1. Erste Schritte', ls: [
+    { t: 'Gitarre stimmen', g: 'Schlag jede Saite an, bis die Nadel grün in der Mitte steht.', go: () => showPanel('stimmen') },
+    { t: 'Saiten und Bünde verstehen', g: 'Lies Schritt 1 und 2 der Lektion „Erst verstehen“ und hör sie dir an.', go: () => { lsI = 0; lsShow(); showPanel('gehoer'); } },
+    { t: 'Dein erster Akkord: Em', g: 'Greif Em wie im Bild (tipp drauf für die Finger) und lass ihn klingen, bis er grün wird.', go: () => { setMode('pfad'); showPanel('ueben'); gripShow('Em'); } },
+    { t: 'Zwei Akkorde: Em ↔ Am', g: 'Wechsle eine Minute lang hin und her. Ziel: 10 Wechsel.', go: () => { setMode('wechsel'); $('wxA').value = 'Em'; $('wxB').value = 'Am'; wxShow(); showPanel('ueben'); } },
+    { t: 'Dein erstes Strumming', g: 'Ein Schlag pro Takt auf Em und Am. Erst „Vorspielen“, dann „Nachspielen“.', go: () => { $('stSel').value = stIdx('Anfänger: ein Schlag pro Takt'); ensureProg('Em Am Em Am'); strumShow(); stChords(['Em', 'Am', 'Em', 'Am']); showPanel('strum'); } }] },
+  { t: '2. Akkorde & Rhythmus', ls: [
+    { t: 'G, C und D', g: 'Spiel „Lagerfeuer: G – C – D“ im Lied-Modus. Die Spur wartet, bis du triffst.', go: () => { gameOpen('song', sIdx('Lagerfeuer')); $('gmMode').value = 'wait'; } },
+    { t: 'Das Lagerfeuer-Muster', g: 'Das wichtigste Strumming überhaupt. Nachspielen mit 80 % oder mehr.', go: () => { $('stSel').value = stIdx('Lagerfeuer-Klassiker'); ensureProg('G C D G'); strumShow(); stChords(['G', 'C', 'D', 'G']); showPanel('strum'); } },
+    { t: 'Die Pop-Folge: G – D – Em – C', g: 'Diese 4 Akkorde stecken in hunderten Songs. Spiel sie im Lied-Modus im Takt.', go: () => { gameOpen('song', sIdx('Pop-Folge')); $('gmMode').value = 'run'; } },
+    { t: 'Akkordwechsel-Minute: G ↔ C', g: 'Schnelle Wechsel sind das Geheimnis. Ziel: 15 Wechsel.', go: () => { setMode('wechsel'); $('wxA').value = 'G'; $('wxB').value = 'C'; wxShow(); showPanel('ueben'); } },
+    { t: 'Dein erstes ganzes Lied', g: 'Spiel „Swing Low“ im Lied-Modus durch. Ziel: 2 Sterne.', go: () => { gameOpen('song', sIdx('Swing Low')); $('gmMode').value = 'wait'; } }] },
+  { t: '3. Melodien & Griffbrett', ls: [
+    { t: 'Das 4-Bünde-Fenster', g: 'Fenster 1: Schritt 1, alle Töne im Fenster hoch und runter.', go: () => { $('vwWin').value = 0; vwShow(); showPanel('vier'); } },
+    { t: 'Erste Melodie mit Hilfe', g: 'Fenster 1, Schritt 2: „Alle meine Entchen“ mit eingekreisten Tönen.', go: () => { $('vwWin').value = 0; $('vwMel').value = 0; vwShow(); showPanel('vier'); } },
+    { t: 'Nach Zahlen spielen', g: 'Unter „5. Nach Zahlen spielen“: Tonleiter hoch und runter, dann Bruder Jakob.', go: () => { $('nzSel').value = 'p0'; nzShow(); showPanel('gehoer'); } },
+    { t: 'Melodie im Lied-Modus', g: 'Spiel „Ode an die Freude“ im Lied-Modus. Erst im Warte-Modus.', go: () => { gameOpen('song', 'm3'); $('gmMode').value = 'wait'; } }] },
+  { t: '4. Nach Gehör spielen', ls: [
+    { t: 'Was ist eine Tonleiter?', g: 'Die Lektion „Erst verstehen“ ganz durch (7 Schritte).', go: () => { lsI = 2; lsShow(); showPanel('gehoer'); } },
+    { t: 'Dur oder Moll hören', g: 'Gehörtraining „Dur oder Moll?“: 10 Aufgaben.', go: () => { $('ghMode').value = 'mm'; $('ghMode').onchange(); showPanel('gehoer'); } },
+    { t: 'Akkorde heraushören', g: 'Gehörtraining „Welche Stufe?“ auf Leicht (I, IV, V): 10 Aufgaben.', go: () => { $('ghMode').value = 'deg'; $('ghLvl').value = 1; $('ghMode').onchange(); showPanel('gehoer'); } },
+    { t: 'Den Grundton finden', g: 'Unter „6. Ohne Notennamen“: „Neue Melodie“, dann den Grundton suchen.', go: () => { $('shLvl').value = 1; showPanel('gehoer'); } },
+    { t: 'Melodie nach Gehör', g: '4-Bünde-Methode, Fenster 1, Schritt 3: nichts ist eingekreist.', go: () => { $('vwWin').value = 0; vwShow(); showPanel('vier'); } }] },
+  { t: '5. Improvisieren', ls: [
+    { t: 'Die Pentatonik-Box', g: 'Fenster „C-Dur / A-Moll · Bund 5–8“, Schritt 1. Das ist dein Improvisations-Fenster.', go: () => { $('vwWin').value = 3; vwShow(); showPanel('vier'); } },
+    { t: 'Zur Band spielen', g: 'Jam-Band in A, „Moll-Groove“. Spiel nur Töne aus dem Griffbrett und ende auf A.', go: () => { $('jmKey').value = 9; $('jmStyle').value = JAM_STYLES.findIndex(x => x.t.startsWith('Moll-Groove')); jamShow(); showPanel('jam'); } },
+    { t: 'Deine ersten Licks', g: 'Lick „Turnaround-Ende“ in A: erst hören, dann nachspielen.', go: () => { $('lkStyle').value = 'Blues'; lkList(); $('lkSel').value = G.LICKS.findIndex(l => l.t === 'Turnaround-Ende'); $('lkKey').value = 9; lkShow(); showPanel('licks'); } },
+    { t: 'Frage und Antwort', g: 'Jam-Band: kurze Phrase (Frage), Pause, ähnliche Phrase, die auf A endet (Antwort). 3 Minuten.', go: () => { $('jmKey').value = 9; $('jmStyle').value = JAM_STYLES.findIndex(x => x.t.startsWith('Blues')); jamShow(); showPanel('jam'); } }] },
+  { t: '6. R&B & eigene Songs', ls: [
+    { t: 'R&B-Akkorde', g: 'Spiel „Neo-Soul: ii – V – I“ im Lied-Modus. Tipp auf die Griffbilder für die Finger.', go: () => { gameOpen('song', sIdx('Neo-Soul: ii')); $('gmMode').value = 'wait'; } },
+    { t: 'R&B-Strumming', g: 'Muster „R&B: Slow Jam“ mit Cmaj7 – Am7 – Dm9 – G9.', go: () => { $('stSel').value = stIdx('R&B: Slow Jam'); ensureProg('Cmaj7 Am7 Dm9 G9'); strumShow(); stChords(['Cmaj7', 'Am7', 'Dm9', 'G9']); showPanel('strum'); } },
+    { t: 'Dein Song mit Band', g: 'Sing oder spiel 30 Sekunden, dann „Mit Band anhören“.', go: () => showPanel('sw') },
+    { t: 'Lyrics & Akkorde', g: 'Sing einen Text: Die App zeigt, bei welchem Wort du welchen Akkord spielst.', go: () => showPanel('lyr') }] }];
+const LS_ALL = UNITS.flatMap((u, ui) => u.ls.map((l, li) => ({ ...l, id: ui + '.' + li, unit: u.t, n: `${ui + 1}.${li + 1}` })));
+const lsDone = () => store.get('lessons.done', {});
+let curLesson = null;
+function lessonStart(id) {
+  const l = LS_ALL.find(x => x.id === id); if (!l) return; curLesson = l;
+  $('lbUnit').textContent = `Lektion ${l.n} · ${l.unit}`; $('lbTitle').textContent = l.t; $('lbGoal').textContent = '🎯 ' + l.g; $('lessonBar').hidden = false;
+  store.set('lesson.cur', id); l.go();
+}
+$('lbDone').onclick = () => {
+  if (!curLesson) return; const d = lsDone(), first = !d[curLesson.id]; d[curLesson.id] = true; store.set('lessons.done', d);
+  if (first) win(20, '📚 Lektion geschafft!', true);
+  const nx = LS_ALL.find(x => !lsDone()[x.id]); $('lessonBar').hidden = true; curLesson = null; store.set('lesson.cur', null);
+  if (nx) { $('lbUnit').textContent = 'Super! Als Nächstes:'; $('lbTitle').textContent = `${nx.n} ${nx.t}`; $('lbGoal').textContent = ''; $('lessonBar').hidden = false; $('lbDone').textContent = '▶ Weiter'; $('lbDone').onclick = () => { $('lbDone').textContent = '✓ Geschafft'; $('lbDone').onclick = lbDoneFn; lessonStart(nx.id); }; }
+  else showPanel('home');
+};
+const lbDoneFn = $('lbDone').onclick;
+$('lbClose').onclick = () => { $('lessonBar').hidden = true; curLesson = null; store.set('lesson.cur', null); $('lbDone').textContent = '✓ Geschafft'; $('lbDone').onclick = lbDoneFn; };
+const TILES = [['🎮', 'Lied-Modus', 'Lieder spielen', 'play'], ['🎤', 'Stimmen', 'Gitarre stimmen', 'stimmen'], ['🎸', 'Akkorde', 'Griffe & Wechsel', 'ueben'], ['🥁', 'Strumming', 'Schlagmuster', 'strum'],
+  ['👂', 'Nach Gehör', 'Tonleitern & Gehör', 'gehoer'], ['🎷', 'Jam-Band', 'Improvisieren', 'jam'], ['✍️', 'Songwriter', 'Dein eigener Song', 'sw'], ['📻', 'Radio & YouTube', 'Akkorde live', 'radio']];
+function homeShow() {
+  const d = lsDone(), done = LS_ALL.filter(x => d[x.id]).length, nx = LS_ALL.find(x => !d[x.id]), st = store.get('streak', { last: '', days: 0 });
+  const today = store.get('xpDay', {})[new Date().toISOString().slice(0, 10)] || 0, h = new Date().getHours();
+  $('hmHello').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend') + '! Schön, dass du übst. 🎸';
+  $('hmStreak').textContent = st.days || 0; $('hmToday').textContent = today; $('hmDone').textContent = `${done}/${LS_ALL.length}`;
+  $('hmDay').style.width = Math.min(100, today * 2) + '%'; $('hmDayT').textContent = today >= 50 ? '✅ Tagesziel erreicht! Alles ab jetzt ist Bonus.' : `Tagesziel: noch ${50 - today} Punkte (etwa 10 Minuten üben)`;
+  if (nx) { $('hmNextT').textContent = `${nx.n} ${nx.t}`; $('hmNextG').textContent = '🎯 ' + nx.g; $('hmGo').onclick = () => lessonStart(nx.id); $('hmGo').hidden = false; }
+  else { $('hmNextT').textContent = '🏆 Alle Lektionen geschafft!'; $('hmNextG').textContent = 'Jetzt: freies Üben, Jam-Band und eigene Songs.'; $('hmGo').hidden = true; }
+  $('hmPath').innerHTML = UNITS.map((u, ui) => { const ls = LS_ALL.filter(x => x.unit === u.t), n = ls.filter(x => d[x.id]).length, open = nx && nx.unit === u.t;
+    return `<details class="unit" ${open ? 'open' : ''}><summary><span>${n === ls.length ? '✅' : open ? '▶️' : '📘'} ${u.t}</span><span class="pill">${n}/${ls.length}</span></summary>` +
+      ls.map(x => `<button class="lesson${d[x.id] ? ' done' : nx && nx.id === x.id ? ' cur' : ''}" data-ls="${x.id}"><span class="ic">${d[x.id] ? '✓' : x.n.split('.')[1]}</span><span>${x.t}<small>${x.g}</small></span></button>`).join('') + '</details>'; }).join('');
+  $('hmTiles').innerHTML = TILES.map(([i, t, sub, pn]) => `<button class="tile" data-pn="${pn}"><b>${i}</b><span>${t}</span><small>${sub}</small></button>`).join('');
+}
+$('hmPath').onclick = e => { const b = e.target.closest('[data-ls]'); if (b) lessonStart(b.dataset.ls); };
+$('hmTiles').onclick = e => { const b = e.target.closest('[data-pn]'); if (b) showPanel(b.dataset.pn); };
+$('fileSlot').append($('fileBar'));
+
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
-  mikro: ['Mikrofon', 'Ganz oben „🎤 Mikrofon starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
+  mikro: ['Mikrofon', 'Ganz oben „🎤 Mikro starten“ tippen und erlauben. Leg das Handy 30 bis 50 cm vor die Gitarre. Kopfhörer helfen, wenn die App gleichzeitig Musik spielt.'],
   saiten: ['Saiten', 'Von dick nach dünn heißen sie E A D G H e. Die dicke tiefe E-Saite ist beim Spielen oben, die dünne hohe e-Saite unten.'],
   bund: ['Bund', 'Die Felder zwischen den Metallstäbchen auf dem Hals. Bund 1 ist am Kopf der Gitarre. Drück mit der Fingerkuppe knapp hinter dem Stäbchen.'],
   griffbild: ['Griffbild lesen', 'Senkrechte Linien = Saiten (links die dicke E, rechts die dünne e). Waagerechte Linien = Bünde. Punkt = dort drücken. o = Saite leer mitklingen lassen. x = Saite nicht anschlagen. Balken = Barré: ein Finger drückt mehrere Saiten. Tipp auf jedes Griffbild oder jeden Akkordnamen: Dann siehst du groß, welcher Finger wohin kommt.'],
@@ -3573,11 +3730,11 @@ const TERMS = {
   lick: ['Lick', 'Eine kurze Melodie, die Gitarristen in Solos und zwischen dem Gesang spielen.']
 };
 const HELP = {
-  sw: [['Oben „🎤 Mikrofon starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
+  sw: [['Oben „🎤 Mikro starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
   vier: [['Fenster wählen. Fang mit „C-Dur · Bund 0–3“ an.', 'Leg die Hand so hin: Zeigefinger auf den ersten Bund des Fensters, jeder weitere Finger einen Bund weiter. Die Hand bleibt dort!', 'Schritt 1: alle Töne im Fenster hoch und runter (die App hört zu). Schritt 2: eine Melodie mit Hilfe. Schritt 3: dieselbe Melodie nach Gehör.', 'Wenn alle 3 Haken grün sind: nächstes Fenster. So lernst du den ganzen Hals.'], ['finger', 'bund', 'saiten', 'mikro']],
   gehoer: [['Neu hier? Fang ganz oben bei „0. Erst verstehen“ an: 7 kurze Schritte mit Bild und Ton, auf einer einzigen Saite.', 'Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
-  lyr: [['Tipp oben auf „🎤 Mikrofon starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
+  lyr: [['Tipp oben auf „🎤 Mikro starten“.', 'Tipp deinen Text ein (eine Zeile pro Satz), lass ihn beim Singen mitschreiben, oder sprich ihn danach mit „🗣 Text einsprechen“ ein (am zuverlässigsten).', '„● Singen und aufnehmen“, sing dein Lied mit kleinen Pausen zwischen den Sätzen, dann „■ Fertig“.', 'Die Tabelle zeigt jeden Satz mit den Akkorden über den Wörtern. Rechts steht genau: welcher Akkord von wann bis wann und ab welchem Wort.', '„▶ Mit Band anhören“: Die aktuelle Zeile und der Akkord leuchten mit. Akkord-Stil oben umschalten, z. B. R&B.'], ['akkord', 'griffbild', 'tonart', 'tonleiter', 'bpm']],
   jam: [['Tonart und Stil wählen, „▶ Band starten“.', 'Oben siehst du, welcher Akkord gerade läuft, darunter die Griffbilder.', 'Spiel Töne der Tonleiter vom Griffbrett. Grüne Punkte klingen zum aktuellen Akkord am besten.', 'Mit Mikrofon sagt dir die App bei jedem Ton, ob er passt.'], ['tonleiter', 'bund', 'saiten', 'mikro']],
   strum: [['Muster wählen. Neu? Nimm „Anfänger: ein Schlag pro Takt“.', 'Akkorde wählen. Die Griffbilder zeigen, wie die linke Hand greift. Übe zuerst nur das Greifen.', '„▶ Vorspielen“: zuhören und die Hand ansehen. Oben steht, welchen Akkord du jetzt greifst und welcher danach kommt.', '„🎸 Nachspielen“: Mikrofon an, die App zählt einen Takt ein, dann spielst du 4 Takte mit.', 'Klappt es fast fehlerfrei, wird das Tempo schneller.'], ['strumming', 'takt', 'griffbild', 'akkord', 'bpm']],
   licks: [['Stil und Lick wählen (oder 🎲 Zufall).', '„▶ Ruf“: die App spielt das Lick und zeigt jeden Ton: Saite, Bund, Finger.', 'Danach spielst du es nach. Die App wartet bei jedem Ton, bis er stimmt.', 'Zu schwer? Tempo-Regler nach links. Später „⚡ Im Takt“ für Tempo-Training.'], ['tab', 'tech', 'finger', 'lick', 'saiten']],
@@ -3587,17 +3744,17 @@ const HELP = {
   hoeren: [['Mikrofon starten.', 'Spiel einen Ton oder Akkord und lass ihn klingen.', 'Oben steht sein Name, unten auf dem Griffbrett, wo du ihn gespielt hast.'], ['saiten', 'bund', 'griffbild']],
   stimmen: [['Mikrofon starten.', 'Eine Saite einzeln anschlagen, zum Beispiel die dicke E.', 'Steht die Nadel links (zu tief), den Wirbel fester drehen. Rechts (zu hoch): lockerer. In der Mitte und grün = gestimmt.', 'Das für alle 6 Saiten. Vor jedem Üben kurz stimmen!'], ['saiten']],
   song: [['Eine Musikdatei laden, die du besitzt (MP3, M4A, WAV). Für YouTube-Songs nimm „Radio & YouTube“: dort läuft das Video und die App hört mit.', 'Die App trennt Gesang, Begleitung und Bass und zeigt die Akkorde im Zeitverlauf.', 'Spiel mit, langsamer oder ohne Gesang.'], ['akkord', 'tonart']],
-  radio: [['YouTube-Link einfügen und „Laden“ tippen (oder Musik über einen Lautsprecher laufen lassen).', 'Oben „🎤 Mikrofon starten“ und das Video abspielen. Am Computer in Chrome: „Ton direkt vom Tab holen“.', 'Nach ein paar Sekunden zeigt die App die Tonart, den Akkord, der gerade läuft, und sein Griffbild.', 'Spiel mit! Die Pentatonik auf dem Griffbrett passt fast immer für eigene Melodien.', 'Neues Lied? „Neu erkennen“ tippen.'], ['tonart', 'akkord', 'tonleiter']],
+  radio: [['YouTube-Link einfügen und „Laden“ tippen (oder Musik über einen Lautsprecher laufen lassen).', 'Oben „🎤 Mikro starten“ und das Video abspielen. Am Computer in Chrome: „Ton direkt vom Tab holen“.', 'Nach ein paar Sekunden zeigt die App die Tonart, den Akkord, der gerade läuft, und sein Griffbild.', 'Spiel mit! Die Pentatonik auf dem Griffbrett passt fast immer für eigene Melodien.', 'Neues Lied? „Neu erkennen“ tippen.'], ['tonart', 'akkord', 'tonleiter']],
   gespeichert: [['Hier liegen deine gespeicherten Ideen. Antippen zum Öffnen.'], []]
 };
 Object.entries(HELP).forEach(([id, [steps, terms]]) => {
-  const d = document.createElement('details'); d.className = 'help'; d.open = !store.get('help.closed.' + id, false);
-  d.innerHTML = '<summary>💡 So geht’s</summary><ol>' + steps.map(x => `<li>${x}</li>`).join('') + '</ol>' +
+  const d = document.createElement('details'); d.className = 'help'; d.open = store.get('help.open.' + id, false);
+  d.innerHTML = '<summary>💡 Anleitung & Begriffe</summary><ol>' + steps.map(x => `<li>${x}</li>`).join('') + '</ol>' +
     (terms.length ? '<details><summary>📖 Begriffe erklärt: ' + terms.map(k => TERMS[k][0]).join(', ') + '</summary><dl>' + terms.map(k => `<dt>${TERMS[k][0]}</dt><dd>${TERMS[k][1]}</dd>`).join('') + '</dl></details>' : '');
-  d.ontoggle = () => store.set('help.closed.' + id, !d.open); if (id === 'play') $('p-play').append(d); else $('p-' + id).prepend(d); // the note highway stays at the top where you look
+  d.ontoggle = () => store.set('help.open.' + id, d.open); if (id === 'play') $('p-play').append(d); else $('p-' + id).prepend(d); // the note highway stays at the top where you look
 });
 // first start: a path for complete beginners
-if (!store.get('welcomed', false)) {
+if (false) { // replaced by the home page and its learning path
   $('subTabs').insertAdjacentHTML('beforebegin', `<div class="welcome" id="welcome"><b>👋 Neu an der Gitarre? So fängst du an:</b>
     <div class="row"><button class="btn small" data-w="stimmen">1. Gitarre stimmen</button><button class="btn small" data-w="ueben">2. Erste Akkorde</button><button class="btn small" data-w="strum">3. Erstes Strumming</button><button class="btn ghost small" data-w="">Ausblenden</button></div></div>`);
   $('welcome').onclick = e => { const b = e.target.closest('button'); if (!b) return; const w = b.dataset.w;
@@ -3607,7 +3764,8 @@ if (!store.get('welcomed', false)) {
     showPanel(w); };
 }
 
-panel = null; showPanel(store.get('panel', 'sw')); xpShow();
+panel = null; showPanel('home'); xpShow(); // the app always opens on the start page
+{ const l = LS_ALL.find(x => x.id === store.get('lesson.cur', null)); if (l) { curLesson = l; $('lbUnit').textContent = `Lektion ${l.n} · ${l.unit}`; $('lbTitle').textContent = l.t; $('lbGoal').textContent = '🎯 ' + l.g; $('lessonBar').hidden = false; } }
 newTarget(); showStreak();
 
 // ---------- offer the app as a file (artifact viewer only)
