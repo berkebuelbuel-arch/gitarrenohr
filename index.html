@@ -98,7 +98,7 @@ section.panel > .gm,section.panel > #gmRes{grid-column:1/-1}
 .gm:fullscreen .gmtop .dg svg,.gm.gmfs .gmtop .dg svg{width:48px}
 .gm:fullscreen .row,.gm.gmfs .row{flex-wrap:nowrap;overflow-x:auto}
 .gm:fullscreen .btn,.gm.gmfs .btn{padding:6px 10px;font-size:.88rem;white-space:nowrap}
-#gmCanvas{width:100%;height:300px;display:block;border-radius:14px;background:#14100d;touch-action:manipulation}
+#gmCanvas{width:100%;height:min(62vh,520px);display:block;border-radius:14px;background:#14100d;touch-action:manipulation}
 .gmbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #gmFb.perfect{color:var(--good)} #gmFb.good{color:var(--accent)} #gmFb.miss{color:var(--warn)}
 @media (orientation: landscape) and (max-height: 560px){#gmCanvas{height:210px}}
@@ -273,6 +273,20 @@ html,body{overflow-x:clip}
 .hdot.off{background:var(--warn)}
 .hdot.busy{background:#6c8fd6}
 @media (orientation: landscape) and (max-height: 560px){.nav{padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom))}.nv{flex-direction:row;justify-content:center;gap:6px;font-size:.8rem;padding:4px}.nv span{font-size:1.05rem}.wrap{padding-bottom:56px!important}}
+.seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;padding:10px 8px;border-radius:10px;font-weight:800;cursor:pointer;color:var(--muted);white-space:nowrap;font:inherit;font-weight:800}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.bigneck{margin-top:6px}
+.poscard{border-top:1px solid var(--line);padding:12px 0}
+.poscard:first-child{border-top:0}
+.poscard .prow{margin-bottom:6px}
+.grips{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.gripcard{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--fg);font:inherit}
+.gripcard svg{width:100%;max-width:170px;height:auto}
+#mitDg svg{width:min(78vw,300px)}
+#mitNow{font-size:clamp(4rem,20vw,8rem)}
+#ksNums,#nzNums{gap:4px}
+#ksNums span,#nzNums span{font-size:1.1rem;min-width:1.5ch;padding:2px 7px;border-width:2px}
 </style>
 
 <div class="wrap">
@@ -558,6 +572,41 @@ html,body{overflow-x:clip}
     </div>
     <div class="card center" id="stFeed" hidden><div class="mid" id="stMsg">–</div><div class="sub" id="stRes"></div></div>
     <p class="note">↓ = Abschlag, ↑ = Aufschlag, ✕ = gedämpfter Schlag (Chuck), B = nur die Basssaite. Blasse Pfeile: die Hand bewegt sich weiter, trifft die Saiten aber nicht. Beim Nachspielen prüft die App, ob jeder Schlag im Takt kommt und ob du bei Luftschlägen in der Luft bleibst. Ob du ab- oder aufwärts schlägst, kann ein Mikrofon nicht sicher hören: Darauf achtest du selbst mit der Hand-Animation.</p>
+  </section>
+
+  <!-- Neck map: every position of a scale, every grip of a chord, songs by numbers in any position -->
+  <section class="panel" id="p-karte" hidden>
+    <div class="seg" id="kSeg"><button data-km="scale" class="on">🎼 Tonleitern</button><button data-km="chord">🎸 Akkorde</button><button data-km="song">🎵 Lieder nach Zahlen</button></div>
+    <div id="kmScale">
+      <div class="card">
+        <div class="row"><label>Grundton <select id="kRoot"></select></label><label>Tonleiter <select id="kScale"></select></label><label>Beschriftung <select id="kLab"><option value="n">Tonnamen</option><option value="d">Zahlen (1, 2, 3 …)</option></select></label></div>
+        <h2 id="kTitle">–</h2>
+        <div class="sub" id="kInfo"></div>
+        <div class="bigneck" id="kNeck"></div>
+      </div>
+      <div class="card"><h2>Alle Positionen</h2><p class="sub" id="kPosInfo"></p><div id="kPos"></div></div>
+    </div>
+    <div id="kmChord" hidden>
+      <div class="card">
+        <div class="row"><label>Grundton <select id="kcRoot"></select></label><label>Art <select id="kcType"><option value="">Dur</option><option value="m">Moll (m)</option><option value="7">7</option><option value="maj7">maj7</option><option value="m7">m7</option><option value="sus4">sus4</option><option value="sus2">sus2</option><option value="dim">dim</option></select></label></div>
+        <h2 id="kcTitle">–</h2>
+        <div class="sub" id="kcInfo"></div>
+        <div class="bigneck" id="kcNeck"></div>
+      </div>
+      <div class="card"><h2 id="kcListT">Alle Griffe</h2><p class="sub">Tipp auf einen Griff für die Schritt-für-Schritt-Anleitung. Die 5 großen Formen (C, A, G, E, D) sind die bekannten offenen Griffe, nur den Hals hochgeschoben.</p><div class="grips" id="kcList"></div></div>
+    </div>
+    <div id="kmSong" hidden>
+      <div class="card">
+        <div class="row"><label>Lied <select id="ksSong"></select></label><label>Grundton <select id="ksRoot"></select></label><label>Version <select id="ksQ"><option value="maj">Dur (wie das Original)</option><option value="min">Moll (gleiche Zahlen, traurig)</option></select></label></div>
+        <div class="row"><label>Position am Hals <select id="ksPos"></select></label></div>
+        <h2 id="ksTitle">–</h2>
+        <div class="nzrow" id="ksNums"></div>
+        <div class="sub" id="ksInfo"></div>
+        <div class="bigneck" id="ksBoard"></div>
+        <div class="row" id="ksHost"><button class="btn ghost" id="ksHear">▶ Anhören</button><button class="btn" id="ksGo">🎸 Nachspielen</button><button class="btn ghost" id="ksEar">👂 Nach Gehör</button></div>
+        <p class="note">Die Zahlen sind die Stufen der Tonleiter: 1 = Grundton. Dieselben Zahlen passen in jeder Tonart und an jeder Stelle am Hals. In Moll klingt dasselbe Lied plötzlich traurig, weil die 3, 6 und 7 einen Bund tiefer liegen.</p>
+      </div>
+    </div>
   </section>
 
   <!-- Four-fret method: one finger per fret, the hand stays, melodies by ear inside the window -->
@@ -1555,11 +1604,11 @@ let panel = 'idee';
 
 // ---------- tabs
 const GROUPS = { home: [['home', 'Start']],
-  ueb: [['play', '🎮 Lied-Modus'], ['ueben', 'Akkorde'], ['strum', 'Strumming'], ['lieder', 'Lieder'], ['vier', '4 Bünde'], ['gehoer', 'Nach Gehör'], ['licks', 'Licks']],
+  ueb: [['play', '🎮 Lied-Modus'], ['karte', '🗺️ Griffbrett-Karte'], ['ueben', 'Akkorde'], ['strum', 'Strumming'], ['lieder', 'Lieder'], ['vier', '4 Bünde'], ['gehoer', 'Nach Gehör'], ['licks', 'Licks']],
   kreativ: [['sw', 'Songwriter'], ['lyr', 'Lyrics & Akkorde'], ['jam', 'Jam-Band'], ['idee', 'Idee → Tabs']],
   tools: [['stimmen', 'Stimmen'], ['hoeren', 'Akkord erkennen'], ['radio', 'Radio & YouTube'], ['song', 'Song zerlegen'], ['gespeichert', 'Gespeichert']] };
 // one sentence per page: what it is for
-const PINTRO = { play: 'Töne und Akkorde laufen auf dich zu. Spiel sie, wenn sie die Linie erreichen.', ueben: 'Akkorde greifen lernen, Wechsel üben, Tonleitern und Riffs.', strum: 'Schlagmuster für die rechte Hand: zuhören, ansehen, nachspielen.',
+const PINTRO = { karte: 'Sieh dir jede Tonleiter und jeden Akkord auf dem ganzen Hals an, und spiel Lieder nach Zahlen in jeder Lage.', play: 'Töne und Akkorde laufen auf dich zu. Spiel sie, wenn sie die Linie erreichen.', ueben: 'Akkorde greifen lernen, Wechsel üben, Tonleitern und Riffs.', strum: 'Schlagmuster für die rechte Hand: zuhören, ansehen, nachspielen.',
   lieder: 'Akkordfolgen und Lieder zum Anhören, Mitspielen und Spielen im Lied-Modus.', vier: 'Die Hand bleibt an einer Stelle: alles in 4 Bünden, Schritt für Schritt bis zum Spielen nach Gehör.',
   gehoer: 'Dur und Moll verstehen, Akkorde einer Tonart, Gehörtraining.', licks: 'Kurze Melodien wie Vokabeln: hören, ansehen, nachspielen.',
   sw: 'Sing oder spiel dein Lied: Die App findet Akkorde, Muster und spielt mit Band.', lyr: 'Sing mit Text: Die App zeigt, bei welchem Wort du welchen Akkord spielst.', jam: 'Eine Band spielt, du improvisierst dazu.',
@@ -1581,6 +1630,7 @@ function showPanel(p) {
   Object.values(GROUPS).flat().forEach(([x]) => $('p-' + x).hidden = x !== p);
   if (p === 'gespeichert') renderIdeas();
   if (p === 'vier' && typeof vwDone === 'function') vwDone();
+  if (p === 'karte' && typeof kShowAll === 'function') kShowAll(); // the neck is drawn for the current screen orientation
   if (p === 'play' && typeof gameDraw === 'function') requestAnimationFrame(gameDraw); // the canvas has no size while hidden
 }
 
@@ -1751,7 +1801,7 @@ function loop() {
   if (panel === 'stimmen') tune(p);
   if (panel === 'ueben') practiceTick();
   if (panel === 'gehoer' && sh.stage === 'root') shTick();
-  if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer', 'vier'].includes(panel)) followTick(Math.sqrt(rms / 2048));
+  if (follow.on && ['idee', 'ueben', 'licks', 'sw', 'gehoer', 'vier', 'karte'].includes(panel)) followTick(Math.sqrt(rms / 2048));
   if (free.on && panel === 'ueben') freeTick();
   if (speed.on && (panel === 'ueben' || panel === 'licks')) speedTick(level);
   if (st.on && st.mode === 'test' && panel === 'strum') strumTick(hf);
@@ -2246,10 +2296,10 @@ function fretboard(pcs, root, target, found = [], marks = [], opts = {}) {
     const isT = target && target.s === s2 && target.f === f, isF = found.includes(pc), isR = pc === root;
     svg += dot(s2, f, isF ? '#3aa676' : isR ? '#e8a33d' : '#f4ede2', label(m), isF || isR ? '#fff' : '#3b2a1e', isT); }
   marks.forEach(mk => { if (mk.f < lo || mk.f > hi) return; const m = G.OPEN[mk.s] + mk.f, [x, y] = P(mk.s, mk.f);
-    svg += mk.main ? dot(mk.s, mk.f, '#e8a33d', label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
+    svg += mk.box ? dot(mk.s, mk.f, mk.root ? '#e8a33d' : '#f4ede2', mk.lab ?? label(m), mk.root ? '#fff' : '#3b2a1e', target && target.s === mk.s && target.f === mk.f) : mk.main ? dot(mk.s, mk.f, '#e8a33d', mk.lab ?? label(m), '#fff', false) : `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="none" stroke="#e8a33d" stroke-width="3" stroke-dasharray="4 3"/>`; });
   svg += '</svg>';
   if (opts.legend === false || mini || (!pcs.length && !marks.length)) return svg;
-  const leg = pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])]
+  const leg = marks.some(m => m.box) ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])] : pcs.length ? [['#e8a33d', 'Grundton'], ['#f4ede2', 'Ton der Tonleiter'], ...(found.length ? [['#3aa676', opts.foundLabel || 'hervorgehoben']] : []), ...(target ? [['#3ddc97', 'dein nächster Ton', true]] : [])]
     : [['#e8a33d', 'hier gespielt'], ...(marks.some(m => !m.main) ? [['none', 'gleicher Ton woanders', true]] : [])];
   return svg + '<div class="fblegend">' + leg.map(([c, t, ring]) => `<span><i style="${ring ? `border:3px solid ${c === 'none' ? '#e8a33d' : c};background:none` : `background:${c}`}"></i>${t}</span>`).join('') + '</div>';
 }
@@ -3743,7 +3793,7 @@ $('lbDone').onclick = () => {
 };
 const lbDoneFn = $('lbDone').onclick;
 $('lbClose').onclick = () => { $('lessonBar').hidden = true; curLesson = null; store.set('lesson.cur', null); $('lbDone').textContent = '✓ Geschafft'; $('lbDone').onclick = lbDoneFn; };
-const TILES = [['🎮', 'Lied-Modus', 'Lieder spielen', 'play'], ['🎤', 'Stimmen', 'Gitarre stimmen', 'stimmen'], ['🎸', 'Akkorde', 'Griffe & Wechsel', 'ueben'], ['🥁', 'Strumming', 'Schlagmuster', 'strum'],
+const TILES = [['🗺️', 'Griffbrett-Karte', 'Tonleitern & Akkorde überall', 'karte'], ['🎮', 'Lied-Modus', 'Lieder spielen', 'play'], ['🎤', 'Stimmen', 'Gitarre stimmen', 'stimmen'], ['🎸', 'Akkorde', 'Griffe & Wechsel', 'ueben'], ['🥁', 'Strumming', 'Schlagmuster', 'strum'],
   ['👂', 'Nach Gehör', 'Tonleitern & Gehör', 'gehoer'], ['🎷', 'Jam-Band', 'Improvisieren', 'jam'], ['✍️', 'Songwriter', 'Dein eigener Song', 'sw'], ['📻', 'Radio & YouTube', 'Akkorde live', 'radio']];
 function homeShow() {
   const d = lsDone(), done = LS_ALL.filter(x => d[x.id]).length, nx = LS_ALL.find(x => !d[x.id]), st = store.get('streak', { last: '', days: 0 });
@@ -3761,6 +3811,107 @@ function homeShow() {
 $('hmPath').onclick = e => { const b = e.target.closest('[data-ls]'); if (b) lessonStart(b.dataset.ls); };
 $('hmTiles').onclick = e => { const b = e.target.closest('[data-pn]'); if (b) showPanel(b.dataset.pn); };
 $('fileSlot').append($('fileBar'));
+
+// ---------- neck map: scales in every position, chords in every grip, songs by numbers anywhere on the neck
+const degOf = (m, pc, iv) => iv.indexOf(((m - pc) % 12 + 12) % 12) + 1;
+function scalePositions(pc, iv) { // 5 boxes (2 notes per string) for 5-note scales, 7 positions (3 per string) for 7-note scales
+  const n = iv.length; if (n !== 5 && n !== 7) return [];
+  const per = n === 5 ? 2 : 3, isIn = x => iv.includes(((x - pc) % 12 + 12) % 12), out = [];
+  for (let k = 0; k < n; k++) for (const add of [0, 12]) {
+    const start = 40 + ((pc + iv[k] - 4) % 12 + 12) % 12 + add, notes = [];
+    for (let x = start; notes.length < per * 6; x++) if (isIn(x)) notes.push(x);
+    const pos = notes.map((m, i) => { const s2 = Math.floor(i / per); return { s: s2, f: m - G.OPEN[s2], midi: m, deg: degOf(m, pc, iv) }; });
+    if (pos.some(q => q.f < 0)) continue; const fr = pos.map(q => q.f), lo = Math.min(...fr), hi = Math.max(...fr);
+    if (hi > 17 || (add && out.some(o => o.k === k))) continue; out.push({ k, pos, lo, hi });
+  }
+  return out.sort((a, b) => a.lo - b.lo).map(o => ({ ...o, n: o.k + 1 })); // position n starts on the n-th tone of the scale; 1 = from the root
+}
+['kRoot', 'kcRoot', 'ksRoot'].forEach((id, i) => $(id).innerHTML = Core.NAMES.map((n, k) => `<option value="${k}" ${k === [9, 9, 9][i] ? 'selected' : ''}>${n}</option>`).join(''));
+$('kScale').innerHTML = G.SCALES.map(([n], i) => `<option value="${i}" ${i === 5 ? 'selected' : ''}>${n}</option>`).join('');
+$('ksSong').innerHTML = MELODIES.map((m, i) => `<option value="${i}">${m.t}</option>`).join('');
+$('kSeg').onclick = e => { const b = e.target.closest('[data-km]'); if (!b) return; [...$('kSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  ['scale', 'chord', 'song'].forEach(m => $('km' + m[0].toUpperCase() + m.slice(1)).hidden = m !== b.dataset.km); kShowAll(); };
+const kLabel = (pc, iv) => $('kLab').value === 'd' ? (m => degOf(m, pc, iv)) : (m => Core.name(m));
+function kScaleShow() {
+  const pc = +$('kRoot').value, [nm, iv] = G.SCALES[+$('kScale').value], pcs = iv.map(x => (pc + x) % 12), lab = kLabel(pc, iv);
+  $('kTitle').textContent = `${Core.name(pc)} ${nm}`; $('kInfo').textContent = `Töne: ${pcs.map((x, i) => `${i + 1} = ${Core.name(x)}`).join(' · ')}. So sieht sie auf dem ganzen Hals aus (bis Bund 15):`;
+  $('kNeck').innerHTML = fretboard(pcs, pc, null, [], [], { lo: 0, hi: 15, label: lab });
+  const ps = scalePositions(pc, iv);
+  $('kPosInfo').textContent = ps.length ? `${ps.length} Positionen. In jeder liegt die ganze Tonleiter unter deiner Hand (${iv.length === 5 ? '2 Töne pro Saite' : '3 Töne pro Saite'}). Ab Bund 12 wiederholt sich alles, nur eine Oktave höher.` : 'Für diese Tonleiter gibt es keine festen Positionen; nutze das große Griffbrett oben.';
+  $('kPos').innerHTML = ps.map((q, i) => `<div class="poscard"><div class="prow"><b>${q.n === 1 ? '⭐ ' : ''}Position ${q.n}${q.n === 1 ? ' (vom Grundton aus)' : ''}</b><span class="pill">Bund ${q.lo}–${q.hi}</span><span class="sub">Zeigefinger auf Bund ${Math.max(1, q.lo)}</span></div>
+    ${fretboard([], pc, null, [], q.pos.map(x => ({ s: x.s, f: x.f, box: true, root: x.deg === 1, lab: $('kLab').value === 'd' ? x.deg : Core.name(x.midi) })), { lo: Math.max(0, q.lo - 1), hi: q.hi + 1 })}
+    <div class="row"><button class="btn ghost small" data-ph="${i}">▶ Anhören</button><button class="btn small" data-pf="${i}">🎸 Nachspielen</button></div><div class="row" id="kpHost${i}"></div></div>`).join('');
+  kScaleShow.ps = ps;
+}
+$('kPos').onclick = e => { const b = e.target.closest('button'), ps = kScaleShow.ps; if (!b || !ps) return;
+  const q = ps[+(b.dataset.ph ?? b.dataset.pf)], seq = q.pos.concat(q.pos.slice(0, -1).reverse());
+  if (b.dataset.ph != null) { stopAll(); const t = audio().currentTime + 0.1; seq.forEach((x, i) => pluck(x.midi, t + i * 0.28, 0.85)); return; }
+  follow.key = 'karte.' + $('kRoot').value + '.' + $('kScale').value + '.' + q.n; follow.board = null; follow.restart = () => b.click();
+  followStart(seq.map(x => ({ s: x.s, f: x.f, midi: x.midi })), [], $('kpHost' + b.dataset.pf)); };
+// chords: every grip
+const CAGED = { '': [['C-Form', 1, [null, 0, -1, -3, -2, -3]], ['A-Form', 1, [null, 0, 2, 2, 2, 0]], ['G-Form', 0, [0, -1, -3, -3, -3, 0]], ['E-Form', 0, [0, 2, 2, 1, 0, 0]], ['D-Form', 2, [null, null, 0, 2, 3, 2]]],
+  m: [['Cm-Form', 1, [null, 0, -2, -3, -2, null]], ['Am-Form', 1, [null, 0, 2, 2, 1, 0]], ['Gm-Form', 0, [0, -2, -3, -3, 0, 0]], ['Em-Form', 0, [0, 2, 2, 0, 0, 0]], ['Dm-Form', 2, [null, null, 0, 2, 3, 1]]] };
+function chordVoicings(nm) {
+  const c = G.parseChord(nm); if (!c) return []; const iv = CHORD_IV[c.suf] || [0, 4, 7], pcs = [...new Set(iv.map(i => (c.pc + i) % 12))], out = [];
+  const add = (sh, t, kind) => { if (!sh || sh.some(f => f != null && (f < 0 || f > 17))) return; const fr = sh.filter(f => f != null); if (fr.length < 3) return;
+    const got = new Set(sh.map((f, s2) => f == null ? null : (G.OPEN[s2] + f) % 12).filter(x => x != null)), need = pcs.filter(x => !(pcs.length >= 4 && x === (c.pc + 7) % 12)); // a four-note chord may leave out its 5th
+    if (!need.every(x => got.has(x)) || [...got].some(x => !pcs.includes(x))) return;
+    if (sh.includes(0) && Math.max(...fr) <= 4 && kind === 'full') t = 'Offener Griff';
+    if (!out.some(o => o.sh.join() === sh.join())) out.push({ sh, t, kind }); };
+  (CAGED[c.suf] || []).forEach(([t, str, rel]) => { const r0 = ((c.pc - G.OPEN[str]) % 12 + 12) % 12; [r0, r0 + 12].forEach(r => add(rel.map(x => x == null ? null : r + x), t, 'full')); });
+  G.chordShapes(nm).forEach(sh => add(sh, sh[0] != null ? 'E-Form (Barré)' : 'A-Form (Barré)', 'full'));
+  const k = pcs.length; if (k === 3 || k === 4) for (let a = 0; a + k <= 6; a++) { // small grips on k neighbouring strings
+    const rec = (s2, sh) => { if (s2 === a + k) { const fr = sh.slice(a, a + k), nz = fr.filter(f => f > 0); if (nz.length && Math.max(...nz) - Math.min(...nz) > k - 1) return;
+        const pc2 = fr.map((f, j) => (G.OPEN[a + j] + f) % 12); if (new Set(pc2).size < k) return; // every string a different chord tone
+        if (fr.includes(0) && Math.max(...fr) > 4) return; // open string plus a far fret: not playable
+        add(sh.slice(), `${k} Saiten (${STR_NAMES.slice(a, a + k).join('-')})`, 'small'); return; }
+      for (let f = 0; f <= 15; f++) { if (!pcs.includes((G.OPEN[s2] + f) % 12)) continue; sh[s2] = f; rec(s2 + 1, sh); } sh[s2] = null; };
+    rec(a, [null, null, null, null, null, null]); }
+  const low = sh => { const fr = sh.filter(f => f > 0); return fr.length ? Math.min(...fr) : 0; };
+  return out.sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'full' ? -1 : 1) || low(x.sh) - low(y.sh));
+}
+function kChordShow() {
+  const nm = Core.name(+$('kcRoot').value) + $('kcType').value, c = G.parseChord(nm), iv = CHORD_IV[c.suf] || [0, 4, 7], pcs = [...new Set(iv.map(i => (c.pc + i) % 12))], vs = chordVoicings(nm);
+  $('kcTitle').textContent = `${nm}: alle Töne auf dem Hals`; $('kcInfo').textContent = `${nm} besteht aus ${pcs.map(Core.name).join(', ')}. Überall, wo ein Punkt ist, liegt ein Ton von ${nm}. Jeder Griff unten nimmt einige davon.`;
+  $('kcNeck').innerHTML = fretboard(pcs, c.pc, null, [], [], { lo: 0, hi: 15, legend: false }) + '<div class="fblegend"><span><i style="background:#e8a33d"></i>Grundton ' + Core.name(c.pc) + '</span><span><i style="background:#f4ede2"></i>andere Akkordtöne</span></div>';
+  $('kcListT').textContent = `Alle Griffe für ${nm} (${vs.length})`;
+  $('kcList').innerHTML = vs.map((v, i) => { const fr = v.sh.filter(f => f > 0), lo = fr.length ? Math.min(...fr) : 0;
+    return `<button class="gripcard" data-v="${i}"><b>${v.t}</b><span class="sub">${lo ? 'ab Bund ' + lo : 'erste Lage'}</span>${gripSvg(v.sh, G.fingering(v.sh))}</button>`; }).join('');
+  kChordShow.vs = vs; kChordShow.nm = nm;
+}
+$('kcList').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = kChordShow.vs[+b.dataset.v]; gripShow(kChordShow.nm, v.sh); };
+// songs by numbers in any position
+function ksFit(mi, pc, q, w) { // melody (written in C major) as degrees in the chosen key and mode, placed inside frets w..w+4
+  const m = MELODIES[mi], iv = KEYS[q].iv, hiF = w + 4;
+  const posOf = midi => { const c = []; for (let s2 = 0; s2 < 6; s2++) { const f = midi - G.OPEN[s2]; if (f >= 0 && ((f >= w && f <= hiF) || (w === 0 && f === 0))) c.push({ s: s2, f, midi }); } return c.sort((a, b) => b.s - a.s)[0] || null; };
+  for (let o = 0; o < 4; o++) { const base = 40 + ((pc - 4) % 12 + 12) % 12 + 12 * o - 12;
+    const notes = m.midis.map(x => { const rel = x - 60, oc = Math.floor(rel / 12), d = MAJ_DEG[((rel % 12) + 12) % 12]; return { d, oc, midi: base + iv[d - 1] + 12 * oc }; });
+    const tab = notes.map(n => posOf(n.midi)); if (tab.every(Boolean)) return { notes, tab }; }
+  return null;
+}
+function ksShow(cur = -1, target = null) {
+  const mi = +$('ksSong').value, pc = +$('ksRoot').value, q = $('ksQ').value, iv = KEYS[q].iv;
+  if (cur < 0) { const fits = []; for (let w = 0; w <= 12; w++) { const f = ksFit(mi, pc, q, w); if (f && !fits.some(x => x.key === f.tab.map(t => t.s + ':' + t.f).join())) fits.push({ w, key: f.tab.map(t => t.s + ':' + t.f).join() }); }
+    const prev = $('ksPos').value; $('ksPos').innerHTML = fits.map(x => `<option value="${x.w}">ab Bund ${x.w}${x.w === 0 ? ' (mit leeren Saiten)' : ''}</option>`).join('');
+    if (fits.some(x => String(x.w) === prev)) $('ksPos').value = prev; }
+  const w = +$('ksPos').value, fit = ksFit(mi, pc, q, w); if (!fit) return;
+  $('ksTitle').textContent = `${MELODIES[mi].t} in ${Core.name(pc)}-${q === 'maj' ? 'Dur' : 'Moll'}, ab Bund ${w}`;
+  $('ksNums').innerHTML = fit.notes.map((n, i) => `<span class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${n.d}${n.oc < 0 ? '↓' : n.oc > 0 ? '↑' : ''}</span>`).join('');
+  $('ksInfo').textContent = 'Die Zahlen heißen hier: ' + iv.map((x, i) => `${i + 1} = ${Core.name(pc + x)}`).join(' · ');
+  $('ksBoard').innerHTML = fretboard(iv.map(x => (pc + x) % 12), pc, target, [], [], { lo: Math.max(0, w - 1), hi: w + 5, label: m => degOf(m, pc, iv) });
+  ksShow.fit = fit;
+}
+['ksSong', 'ksRoot', 'ksQ'].forEach(id => $(id).onchange = () => ksShow()); $('ksPos').onchange = () => ksShow(-1);
+$('ksHear').onclick = () => { ksShow(); const f = ksShow.fit, m = MELODIES[+$('ksSong').value]; if (!f) return; stopAll(); const e = 30 / m.bpm, t0 = audio().currentTime + 0.1; let p = 0;
+  f.notes.forEach((n, i) => { pluck(n.midi, t0 + p * e, 0.9); const at = p; setTimeout(() => ksShow(i, f.tab[i]), Math.max(0, (t0 + at * e - ctx.currentTime) * 1000)); p += m.lens[i]; }); setTimeout(() => ksShow(), (p * e + 0.4) * 1000); };
+function ksFollow(ear) { ksShow(); const f = ksShow.fit; if (!f) return; follow.key = `ks.${$('ksSong').value}.${$('ksRoot').value}.${$('ksQ').value}.${$('ksPos').value}`; follow.restart = () => ksFollow(ear);
+  follow.board = p => { ksShow(follow.i, ear ? null : p); if (!ear) $('followNext').textContent = `Spiel die ${f.notes[follow.i].d} (${STR_NAMES[p.s]}-Saite, ${p.f ? 'Bund ' + p.f : 'leer'})`; else $('followNext').textContent = `Ton ${follow.i + 1}: hör hin und such ihn`; };
+  followStart(f.tab, [], $('ksHost'), ear); }
+$('ksGo').onclick = () => ksFollow(false);
+$('ksEar').onclick = () => { $('ksHear').click(); ksFollow(true); };
+function kShowAll() { if (!$('kmScale').hidden) kScaleShow(); if (!$('kmChord').hidden) kChordShow(); if (!$('kmSong').hidden) ksShow(); }
+['kRoot', 'kScale', 'kLab'].forEach(id => $(id).onchange = kScaleShow); ['kcRoot', 'kcType'].forEach(id => $(id).onchange = kChordShow);
+kScaleShow();
 
 // ---------- beginner help: every view explains itself in steps, plus the words you need
 const TERMS = {
@@ -3781,6 +3932,7 @@ const TERMS = {
 };
 const HELP = {
   sw: [['Oben „🎤 Mikro starten“ tippen.', '„● Lied aufnehmen“ tippen, 20 bis 60 Sekunden singen oder spielen, dann „■ Fertig“.', 'Die App zeigt Tonart, Tempo, passende Strumming-Muster und Akkorde mit Griffbildern.', '„▶ Mit Band anhören“: dein Lied mit Schlagzeug, Bass und Gitarre. „💾 Speichern“ lädt es herunter.', 'Unten bei „Riffs, Licks & Tonleitern“ hörst du mit „▶ Im Song“, was du zusätzlich spielen kannst.'], ['mikro', 'tonart', 'bpm', 'akkord', 'strumming']],
+  karte: [['Oben wählen: Tonleitern, Akkorde oder Lieder nach Zahlen.', 'Tonleitern: Grundton und Tonleiter wählen (z. B. A Moll-Pentatonik). Oben siehst du den ganzen Hals, darunter jede Position einzeln, groß, mit Anhören und Nachspielen.', 'Akkorde: Grundton und Art wählen (z. B. A Dur). Oben alle Töne des Akkords auf dem Hals, darunter jeden Griff. Tipp auf einen Griff für die Finger.', 'Lieder nach Zahlen: Lied, Tonart, Dur oder Moll und eine Stelle am Hals wählen. Die Zahlen 1–7 zeigen dir, welcher Ton der Tonleiter dran ist.'], ['tonleiter', 'akkord', 'griffbild', 'finger']],
   vier: [['Fenster wählen. Fang mit „C-Dur · Bund 0–3“ an.', 'Leg die Hand so hin: Zeigefinger auf den ersten Bund des Fensters, jeder weitere Finger einen Bund weiter. Die Hand bleibt dort!', 'Schritt 1: alle Töne im Fenster hoch und runter (die App hört zu). Schritt 2: eine Melodie mit Hilfe. Schritt 3: dieselbe Melodie nach Gehör.', 'Wenn alle 3 Haken grün sind: nächstes Fenster. So lernst du den ganzen Hals.'], ['finger', 'bund', 'saiten', 'mikro']],
   gehoer: [['Neu hier? Fang ganz oben bei „0. Erst verstehen“ an: 7 kurze Schritte mit Bild und Ton, auf einer einzigen Saite.', 'Oben eine Tonart wählen, z. B. C-Dur. „▶ Tonleiter“ und „▶ Typische Akkordfolge“ anhören.', 'Unter 2. siehst du die 7 Töne der Tonleiter und wo sie auf dem Griffbrett liegen.', 'Unter 3. stehen alle Akkorde der Tonart mit Stufe (I, IV, V …) und wie sie sich anfühlen. Tipp auf einen Akkord für Griffbild und Finger.', 'Unter 4. trainierst du dein Gehör. Fang mit „Dur oder Moll?“ an, dann „Welche Stufe?“ auf Leicht.', 'Unter 5. spielst du nach Zahlen: 1 = Grundton, 2 = zweiter Ton usw. Dieselben Zahlen passen in jeder Tonart.', 'Unter 6. lernst du die Dur- und Moll-Form ohne Notennamen: Grundton heraushören, Form anlegen, nach Gehör nachspielen.', 'Ganz unten: die 5 Schritte, wie du einen echten Song nach Gehör herausfindest.'], ['tonart', 'tonleiter', 'akkord', 'griffbild']],
   play: [['Oben auswählen, was du spielen willst: Lied, Lick, Riff, Tonleiter oder deine eigene Idee.', 'Erst „▶ Vorspielen“: So klingt es, die Töne laufen dabei schon über die Spur.', 'Jede farbige Linie ist eine Saite, oben die dünne e, unten die dicke E (wie im Tab). Die Zahl im Kreis ist der Bund, 0 = leere Saite. Gelbe Blöcke sind Akkorde.', 'Mikrofon starten, dann „▶ Start“. Spiel jeden Ton, wenn er die gelbe Linie erreicht.', 'Modus „Warten“: Die Spur hält an, bis du triffst, und die Gitarre spielt dir jeden Ton einmal vor. „Im Takt“: Alles läuft mit Playback-Gitarre und Begleitung durch, du bekommst Punkte fürs Timing. 3 Sterne? Dann Tempo hoch!', '„⛶ Vollbild“ für die große Ansicht, „Wie lange“ für lange Übungen bis zum Marathon.'], ['tab', 'saiten', 'bund', 'akkord', 'griffbild']],
